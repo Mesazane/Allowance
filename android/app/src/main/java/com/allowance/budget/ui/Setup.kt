@@ -223,8 +223,9 @@ private fun ColorPicker(vm: AppVM) {
     val hue = colorHue(current) ?: 200f
     FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         if (dynamicOk) {
-            val wall = if (dark) dynamicDarkColorScheme(ctx).primary else dynamicLightColorScheme(ctx).primary
-            Swatch(SolidColor(wall), current == "dynamic", t.s(R.string.ap_dynamic)) { vm.changeColors("dynamic") }
+            val wall = if (dark) dynamicDarkColorScheme(ctx) else dynamicLightColorScheme(ctx)
+            // "A" for adaptive: these colours come from the phone, not from the app.
+            Swatch(SolidColor(wall.primary), current == "dynamic", t.s(R.string.ap_dynamic), mark = "A", markColor = wall.onPrimary) { vm.changeColors("dynamic") }
         }
         COLOR_PRESETS.forEach { (k, h) ->
             val c = if (k == "latte") Color(0xFFB08968) else Color.hsl(h, 0.31f, 0.55f)
@@ -247,7 +248,7 @@ private fun ColorPicker(vm: AppVM) {
 }
 
 @Composable
-private fun Swatch(fill: Brush, selected: Boolean, desc: String, onClick: () -> Unit) {
+private fun Swatch(fill: Brush, selected: Boolean, desc: String, mark: String? = null, markColor: Color = Color.White, onClick: () -> Unit) {
     val cs = MaterialTheme.colorScheme
     Box(
         Modifier.size(40.dp).clip(CircleShape)
@@ -257,7 +258,8 @@ private fun Swatch(fill: Brush, selected: Boolean, desc: String, onClick: () -> 
         contentAlignment = Alignment.Center,
     ) {
         Box(Modifier.fillMaxSize().clip(CircleShape).background(fill), contentAlignment = Alignment.Center) {
-            if (selected) Icon(AppIcons.Check, null, Modifier.size(16.dp), tint = Color.White)
+            if (mark != null) Text(mark, color = markColor, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold)
+            else if (selected) Icon(AppIcons.Check, null, Modifier.size(16.dp), tint = Color.White)
         }
     }
 }
