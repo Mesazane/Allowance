@@ -40,29 +40,34 @@ Android only installs an update if it's signed with the same key as the installe
 
 ### Making your own key
 
-Needs a JDK (`keytool` comes with it):
+On Windows, with the JDK that ships with Unity (or any JDK 17+ in `JAVA_HOME`):
 
-```bash
-keytool -genkeypair -keystore allowance-release.jks -storetype PKCS12 -alias allowance \
-  -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Allowance"
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\make-signing-key.ps1
 ```
 
-Then turn it into text for the secret:
+It asks for a password, saves the key to `%USERPROFILE%\.allowancellowance-release.jks` (outside the repo), puts the base64 text for `ANDROID_KEYSTORE_BASE64` on your clipboard and prints the `gh secret set` commands.
+
+Elsewhere:
 
 ```bash
-# macOS / Linux
+keytool -genkeypair -keystore allowance-release.jks -storetype PKCS12 -alias allowance   -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Allowance"
 base64 -w0 allowance-release.jks        # macOS: base64 -i allowance-release.jks
-# Windows PowerShell
-[Convert]::ToBase64String([IO.File]::ReadAllBytes("allowance-release.jks"))
 ```
 
 If you fork this, also change `applicationId` in `android/app/build.gradle.kts` so your app doesn't collide with this one.
 
 ## Building on your own PC
 
-Needs JDK 17 and Android Studio. Open the `android/` folder in Android Studio and press Run, or from a terminal with Gradle 8.11 installed:
+Needs a JDK 17+ and an Android SDK with platform 36 and build-tools 36.0.0. The ones inside Unity 6
+(`<Unity>\Editor\Data\PlaybackEngines\AndroidPlayer\OpenJDK` and `...\SDK`) work:
 
-```bash
-cd android
-gradle assembleDebug
+```powershell
+powershell -ExecutionPolicy Bypass -File scriptsuild-apk.ps1
 ```
+
+It uses `JAVA_HOME` / `ANDROID_HOME` if they're set (falling back to Unity's), signs with your key if
+`%USERPROFILE%\.allowancellowance-release.jks` exists (asking for its password), and writes `allowance.apk`
+in the repo root. Install it with `adb install -r allowance.apk`, or copy it to the phone.
+
+Or open the `android/` folder in Android Studio and press Run, or run `android\gradlew.bat assembleDebug`.

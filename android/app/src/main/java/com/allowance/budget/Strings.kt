@@ -8,7 +8,7 @@ import java.time.format.TextStyle
 import java.util.Locale
 import kotlin.math.abs
 
-private val rupiah: NumberFormat = NumberFormat.getIntegerInstance(Locale("id", "ID"))
+private val rupiah: NumberFormat = NumberFormat.getIntegerInstance(Locale.forLanguageTag("id-ID"))
 
 /** Rp1.234.567, with a real minus sign for negatives. Always Indonesian digits, whatever the language. */
 fun rp(n: Long): String = (if (n < 0) "−" else "") + "Rp" + rupiah.format(abs(n))

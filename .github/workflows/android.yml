@@ -27,8 +27,6 @@ jobs:
           java-version: 17
 
       - uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: 8.11.1
 
       - name: Use your signing key
         if: env.KEYSTORE_BASE64 != ''
@@ -46,7 +44,8 @@ jobs:
         run: |
           VERSION_NAME=${GITHUB_REF_NAME#v}
           case "$GITHUB_REF" in refs/tags/v*) ;; *) VERSION_NAME=2.0.0-dev.${{ github.run_number }} ;; esac
-          gradle assembleRelease --no-daemon -PversionCode=${{ github.run_number }} -PversionName="$VERSION_NAME"
+          chmod +x gradlew
+          ./gradlew assembleRelease --no-daemon -PversionCode=${{ github.run_number }} -PversionName="$VERSION_NAME"
           cp app/build/outputs/apk/release/app-release.apk ../allowance.apk
           ls -l ../allowance.apk
 

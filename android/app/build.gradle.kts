@@ -13,12 +13,13 @@ val appLocales: List<String> = listOf("en") + (file("src/main/res").listFiles() 
 
 android {
     namespace = "com.allowance.budget"
-    compileSdk = 35
+    compileSdk = 36
+    buildToolsVersion = "36.0.0"
 
     defaultConfig {
         applicationId = "com.allowance.budget"
         minSdk = 26
-        targetSdk = 35
+        targetSdk = 36
         versionCode = (project.findProperty("versionCode") as String?)?.toInt() ?: 1
         versionName = (project.findProperty("versionName") as String?) ?: "2.0.0"
         buildConfigField("String[]", "LOCALES", appLocales.joinToString(",", "{", "}") { "\"$it\"" })
@@ -57,6 +58,10 @@ android {
     }
     androidResources {
         generateLocaleConfig = true
+    }
+    // The release lint pass trips over SDKs with platform folders like "android-37.0" (Unity's has one).
+    lint {
+        checkReleaseBuilds = false
     }
 }
 

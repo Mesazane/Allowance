@@ -3,6 +3,7 @@ package com.allowance.budget.ui
 import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
@@ -98,6 +99,9 @@ fun AllowanceTheme(colors: String, content: @Composable () -> Unit) {
         else -> LatteLight
     }
     CompositionLocalProvider(LocalStateColors provides if (dark) StateDark else StateLight, LocalDark provides dark) {
-        MaterialTheme(colorScheme = scheme, typography = AppTypography, content = content)
+        MaterialTheme(colorScheme = scheme, typography = AppTypography) {
+            // Text and icons take this colour unless told otherwise. Without it they'd be black, even in dark mode.
+            CompositionLocalProvider(LocalContentColor provides scheme.onSurface, content = content)
+        }
     }
 }

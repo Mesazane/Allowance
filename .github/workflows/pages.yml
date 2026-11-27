@@ -3,7 +3,7 @@ name: Deploy web app to GitHub Pages
 # Publishes the www/ folder so anyone (iPhone included) can open it and "Add to Home Screen".
 on:
   push:
-    branches: [main]
+    branches: [native-android]
   workflow_dispatch:
 
 permissions:
