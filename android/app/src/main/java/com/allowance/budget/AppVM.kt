@@ -10,12 +10,11 @@ import org.json.JSONObject
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
 
-/** A money field's value, edited by the app's own keypad. */
+/** A money field's value. */
 class MoneyInput(initial: Long?) {
     var value by mutableStateOf(initial)
     var error by mutableStateOf<String?>(null)
 }
-class KeypadTarget(val input: MoneyInput, val label: String)
 
 sealed interface Sheet {
     data class Add(val date: String?, val kind: String) : Sheet
@@ -62,7 +61,6 @@ class AppVM(app: Application) : AndroidViewModel(app) {
     var sheet by mutableStateOf<Sheet?>(null)
     var langPicker by mutableStateOf(false)
     var panelOpen by mutableStateOf(false)
-    var keypad by mutableStateOf<KeypadTarget?>(null)
     var toast by mutableStateOf<ToastMsg?>(null)
     var ob by mutableStateOf<Ob?>(null)
     var style by mutableStateOf(store.style); private set
@@ -287,7 +285,6 @@ class AppVM(app: Application) : AndroidViewModel(app) {
             "budget" -> if ((o.amount.value ?: 0) <= 0) { o.amount.error = txt.s(R.string.ob_errAmt); return false }
             "start" -> if (o.mode == "today" && o.left.value == null) { o.left.error = txt.s(R.string.ob_errLeft); return false }
         }
-        keypad = null
         o.i = (o.i + 1).coerceAtMost(steps.size - 1); o.dir = 1
         if (steps[o.i] == "daily") {
             // Fill in what fits the budget, unless nothing changed since we last did.
@@ -302,7 +299,7 @@ class AppVM(app: Application) : AndroidViewModel(app) {
         return true
     }
 
-    fun obBack() { val o = ob ?: return; keypad = null; o.i = (o.i - 1).coerceAtLeast(0); o.dir = -1 }
+    fun obBack() { val o = ob ?: return; o.i = (o.i - 1).coerceAtLeast(0); o.dir = -1 }
 
     fun obFinish() {
         val o = ob ?: return
@@ -321,7 +318,7 @@ class AppVM(app: Application) : AndroidViewModel(app) {
             if (midd) s = setDailyFrom(s, "$next-01", o.dailyNext.value ?: 0)
             s.copy(setupDone = true)
         }
-        ob = null; keypad = null
+        ob = null
         tab = "today"; spinKey++
         quiet { it.copy(tab = "today") }
         showToast(if (again) txt.s(R.string.toast_updated) else txt.s(R.string.toast_allSet))

@@ -4,7 +4,6 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -23,10 +22,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.relocation.BringIntoViewRequester
-import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -40,14 +38,12 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
-import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
@@ -55,17 +51,19 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.addPathNodes
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.OffsetMapping
+import androidx.compose.ui.text.input.TransformedText
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.allowance.budget.KeypadTarget
 import com.allowance.budget.MoneyInput
-import com.allowance.budget.digits
-import kotlinx.coroutines.delay
 
 // ---------- icons (the same line icons as the web version) ----------
 
@@ -246,44 +244,65 @@ fun OptionList(options: List<Triple<String, String?, String?>>, selected: Int, o
 
 // ---------- inputs ----------
 
-/** A money field filled in by the app's keypad (the phone keyboard never opens for amounts). */
-@OptIn(ExperimentalFoundationApi::class)
+/** A money field typed with the phone's own number keyboard. Shows "Rp" and thousands dots while typing. */
 @Composable
 fun MoneyField(label: String, input: MoneyInput, hint: String? = null, modifier: Modifier = Modifier) {
-    val vm = LocalVM.current
     val cs = MaterialTheme.colorScheme
-    val focus = LocalFocusManager.current
-    val active = vm.keypad?.input === input
-    val bring = remember { BringIntoViewRequester() }
-    LaunchedEffect(active) { if (active) { delay(320); bring.bringIntoView() } }
     val glass = LocalGlass.current
-    Column(modifier.fillMaxWidth().bringIntoViewRequester(bring), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    val focus = LocalFocusManager.current
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(label, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-        val shape = RoundedCornerShape(14.dp)
-        Row(
-            Modifier.fillMaxWidth().clip(shape)
-                .background(if (glass) cs.surface.copy(alpha = 0.4f) else cs.surfaceContainerHighest.copy(alpha = 0.6f))
-                .border(if (active) 2.dp else 1.dp, if (active) cs.primary else cs.outlineVariant, shape)
-                .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {
-                    focus.clearFocus(); vm.keypad = KeypadTarget(input, label)
-                }
-                .padding(horizontal = 14.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text("Rp", fontSize = 19.sp, fontWeight = FontWeight.SemiBold, color = cs.onSurfaceVariant)
-            Spacer(Modifier.width(10.dp))
-            val d = digits(input.value)
-            Text(d.ifEmpty { "0" }, fontSize = 27.sp, fontWeight = FontWeight.SemiBold, color = if (d.isEmpty()) cs.onSurfaceVariant.copy(alpha = 0.6f) else cs.onSurface)
-        }
+        OutlinedTextField(
+            value = input.value?.takeIf { it > 0 }?.toString() ?: "",
+            onValueChange = { v ->
+                input.value = v.filter { it.isDigit() }.trimStart('0').take(12).toLongOrNull()
+                input.error = null
+            },
+            singleLine = true,
+            prefix = { Text("Rp ", fontSize = 19.sp, fontWeight = FontWeight.SemiBold, color = cs.onSurfaceVariant) },
+            placeholder = { Text("0", fontSize = 27.sp, fontWeight = FontWeight.SemiBold, color = cs.onSurfaceVariant.copy(alpha = 0.6f)) },
+            textStyle = TextStyle(fontSize = 27.sp, fontWeight = FontWeight.SemiBold),
+            visualTransformation = ThousandsDots,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
+            keyboardActions = KeyboardActions(onDone = { focus.clearFocus() }),
+            isError = input.error != null,
+            shape = RoundedCornerShape(14.dp),
+            colors = OutlinedTextFieldDefaults.colors(
+                unfocusedContainerColor = if (glass) cs.surface.copy(alpha = 0.4f) else cs.surfaceContainerHighest.copy(alpha = 0.6f),
+                focusedContainerColor = if (glass) cs.surface.copy(alpha = 0.55f) else cs.surfaceContainerHighest.copy(alpha = 0.6f),
+                unfocusedBorderColor = cs.outlineVariant,
+            ),
+            modifier = Modifier.fillMaxWidth(),
+        )
         val err = input.error
         if (err != null) Muted(err, color = LocalStateColors.current.debt.ink)
         else if (!hint.isNullOrEmpty()) Muted(hint)
     }
 }
 
+/** Shows "1250000" as "1.250.000". The text itself stays plain digits, so the cursor never lands on a dot. */
+private object ThousandsDots : VisualTransformation {
+    override fun filter(text: AnnotatedString): TransformedText {
+        val raw = text.text
+        val n = raw.length
+        val out = StringBuilder()
+        raw.forEachIndexed { i, c -> if (i > 0 && (n - i) % 3 == 0) out.append('.'); out.append(c) }
+        // Dots before character i (i in 0..n).
+        fun dotsBefore(i: Int) = if (n == 0) 0 else (1..minOf(i, n - 1)).count { (n - it) % 3 == 0 }
+        val map = object : OffsetMapping {
+            override fun originalToTransformed(offset: Int) = offset + dotsBefore(offset)
+            override fun transformedToOriginal(offset: Int): Int {
+                var o = 0
+                while (o < n && originalToTransformed(o + 1) <= offset) o++
+                return o
+            }
+        }
+        return TransformedText(AnnotatedString(out.toString()), map)
+    }
+}
+
 @Composable
 fun TextInput(label: String, value: String, onChange: (String) -> Unit, placeholder: String = "", modifier: Modifier = Modifier, number: Boolean = false, singleLine: Boolean = true, minLines: Int = 1, mono: Boolean = false) {
-    val vm = LocalVM.current
     val glass = LocalGlass.current
     val cs = MaterialTheme.colorScheme
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -299,7 +318,7 @@ fun TextInput(label: String, value: String, onChange: (String) -> Unit, placehol
                 focusedContainerColor = if (glass) cs.surface.copy(alpha = 0.55f) else cs.surfaceContainerHighest.copy(alpha = 0.6f),
                 unfocusedBorderColor = cs.outlineVariant,
             ),
-            modifier = Modifier.fillMaxWidth().onFocusChanged { if (it.isFocused) vm.keypad = null },
+            modifier = Modifier.fillMaxWidth(),
         )
     }
 }

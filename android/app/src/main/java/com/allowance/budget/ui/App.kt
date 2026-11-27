@@ -6,7 +6,6 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.keyframes
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
@@ -91,13 +90,23 @@ import com.allowance.budget.Txt
 import com.allowance.budget.daysIn
 import com.allowance.budget.dayOf
 import kotlinx.coroutines.delay
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
+import kotlin.math.abs
+import kotlin.math.roundToInt
 import java.time.LocalDate
 import java.util.Locale
 
 val LocalVM = staticCompositionLocalOf<AppVM> { error("No AppVM") }
 val LocalTxt = staticCompositionLocalOf<Txt> { error("No Txt") }
-/** Extra room at the bottom of scrolling content while the keypad is up. */
-val LocalKeypadPad = staticCompositionLocalOf { 0.dp }
 
 @Composable
 fun AllowanceApp(vm: AppVM) {
@@ -115,7 +124,6 @@ fun AllowanceApp(vm: AppVM) {
         val layers = if (glass) Layers(null, nav, sheet, top) else Layers(null, null, null, null)
         CompositionLocalProvider(
             LocalVM provides vm, LocalTxt provides txt, LocalGlass provides glass, LocalLayers provides layers,
-            LocalKeypadPad provides if (vm.keypad != null) 330.dp else 0.dp,
         ) { Root(vm, layers) }
     }
 }
@@ -125,7 +133,7 @@ private fun Root(vm: AppVM, L: Layers) {
     // Each level is a backdrop source holding everything below it; glass on a level samples the one beneath.
     // The upper levels only record while something is shown on them: recording costs a little every frame.
     val sheetLevel = vm.sheet != null || vm.panelOpen || vm.langPicker
-    val topLevel = vm.keypad != null || vm.toast != null
+    val topLevel = vm.toast != null
     Box(Modifier.fillMaxSize()) {
         Box(Modifier.fillMaxSize().backdropSource(L.top.takeIf { topLevel })) {
             Box(Modifier.fillMaxSize().backdropSource(L.sheet.takeIf { sheetLevel })) {
@@ -146,16 +154,14 @@ private fun Root(vm: AppVM, L: Layers) {
         }
         CompositionLocalProvider(LocalCardBackdrop provides null) {
             ToastHost(vm, L.top, Modifier.align(Alignment.BottomCenter))
-            Keypad(vm, L.top, Modifier.align(Alignment.BottomCenter))
         }
     }
     // Back: the topmost thing closes first (later handlers win).
     BackHandler(enabled = vm.ob == null && vm.tab != "today") { vm.go("today") }
     BackHandler(enabled = (vm.ob?.i ?: 0) > 0) { vm.obBack() }
-    BackHandler(enabled = vm.sheet != null) { vm.sheet = null; vm.keypad = null }
+    BackHandler(enabled = vm.sheet != null) { vm.sheet = null }
     BackHandler(enabled = vm.panelOpen) { vm.panelOpen = false }
     BackHandler(enabled = vm.langPicker) { vm.langPicker = false }
-    BackHandler(enabled = vm.keypad != null) { vm.keypad = null }
 }
 
 /** Plain surface in Material; a soft field of colour for the glass to bend in Liquid Glass. */
@@ -205,9 +211,10 @@ private fun MainScreens(vm: AppVM) {
 /** A tab's scrolling column, with the header on top and room for the tab bar below. */
 @Composable
 fun Screen(content: @Composable ColumnScope.() -> Unit) {
-    val bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 116.dp + LocalKeypadPad.current
+    val bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 116.dp
     Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).statusBarsPadding()
+        // imePadding: with the phone keyboard up, the focused field can still scroll into view.
+        Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).statusBarsPadding()
             .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = bottom),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -274,7 +281,7 @@ private fun NavBar(vm: AppVM, backdrop: Backdrop?, modifier: Modifier) {
     val cs = MaterialTheme.colorScheme
     val label = mapOf("today" to R.string.nav_today, "recurring" to R.string.nav_recurring, "history" to R.string.nav_history, "setup" to R.string.nav_setup)
     val icon = mapOf("today" to AppIcons.Today, "recurring" to AppIcons.Recurring, "history" to AppIcons.History, "setup" to AppIcons.Setup)
-    val add = { vm.keypad = null; vm.sheet = com.allowance.budget.Sheet.Add(if (vm.tab == "history") vm.openDay else null, "spend") }
+    val add = { vm.sheet = com.allowance.budget.Sheet.Add(if (vm.tab == "history") vm.openDay else null, "spend") }
     if (!LocalGlass.current) {
         // Material 3: a navigation bar with the add button as a floating action button above it.
         Column(modifier.fillMaxWidth(), horizontalAlignment = Alignment.End) {
@@ -300,36 +307,109 @@ private fun NavBar(vm: AppVM, backdrop: Backdrop?, modifier: Modifier) {
         ) {
             BoxWithConstraints(Modifier.fillMaxSize().padding(6.dp)) {
                 val cw: Dp = maxWidth / 5
+                val cwPx = with(LocalDensity.current) { cw.toPx() }
                 val idx = TABS.indexOf(vm.tab).coerceAtLeast(0)
-                val x by animateDpAsState(cw * idx, spring(dampingRatio = 0.62f, stiffness = 340f), label = "drop")
+                val haptic = LocalHapticFeedback.current
+                val scope = rememberCoroutineScope()
+                // The droplet's left edge in px: it follows the finger while held, and springs onto a tab otherwise.
+                val x = remember { Animatable(idx * cwPx) }
+                val lift = remember { Animatable(1f) }
                 val squish = remember { Animatable(1f) }
+                var dragging by remember { mutableStateOf(false) }
+                var hover by remember { mutableIntStateOf(idx) }
+                val settle = spring<Float>(dampingRatio = 0.62f, stiffness = 340f)
+                LaunchedEffect(idx, cwPx) { if (!dragging) x.animateTo(idx * cwPx, settle) }
                 LaunchedEffect(idx) { squish.snapTo(1.16f); squish.animateTo(1f, spring(dampingRatio = 0.45f, stiffness = Spring.StiffnessMediumLow)) }
-                Box(
-                    Modifier.offset(x = x).width(cw).fillMaxHeight()
-                        .graphicsLayer { scaleX = squish.value; scaleY = 2f - squish.value }
-                        .clip(RoundedCornerShape(28.dp))
-                        .background(cs.primaryContainer.copy(alpha = 0.72f))
-                        .border(1.dp, Brush.linearGradient(listOf(Color.White.copy(alpha = if (LocalDark.current) 0.3f else 0.8f), Color.White.copy(alpha = 0.06f))), RoundedCornerShape(28.dp)),
-                )
-                Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
-                    TABS.forEach { k ->
-                        if (k == "add") {
-                            Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                                Box(
-                                    Modifier.size(52.dp).clip(CircleShape).background(cs.primary.copy(alpha = 0.9f))
-                                        .border(1.dp, Brush.linearGradient(listOf(Color.White.copy(alpha = 0.75f), Color.White.copy(alpha = 0.1f))), CircleShape)
-                                        .clickable(onClick = add),
-                                    contentAlignment = Alignment.Center,
-                                ) { Icon(AppIcons.Plus, t.s(R.string.add_aria), tint = cs.onPrimary, modifier = Modifier.size(26.dp)) }
+                fun slotAt(px: Float) = (px / cwPx).toInt().coerceIn(0, TABS.size - 1)
+                // Droplet centred under the finger, with a rubber band past either end.
+                fun leftFor(px: Float): Float {
+                    val l = px - cwPx / 2
+                    val max = cwPx * (TABS.size - 1)
+                    return when {
+                        l < 0 -> l * 0.25f
+                        l > max -> max + (l - max) * 0.25f
+                        else -> l
+                    }
+                }
+                // Hold the current tab (or slide it sideways) to pick the droplet up, slide it over the tab you
+                // want, and let go: the app switches to the tab under your finger. A quick tap is still a tap.
+                val drag = Modifier.pointerInput(idx, cwPx) {
+                    awaitEachGesture {
+                        val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                        if (slotAt(down.position.x) != idx) return@awaitEachGesture
+                        val slop = viewConfiguration.touchSlop
+                        val tapped = withTimeoutOrNull(170L) {
+                            var up = false
+                            while (!up) {
+                                val c = awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull { it.id == down.id }
+                                if (c == null || !c.pressed) up = true
+                                else if (abs(c.position.x - down.position.x) > slop) break
                             }
-                        } else {
-                            val on = vm.tab == k
-                            Column(
-                                Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(26.dp)).clickable { vm.go(k) },
-                                horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
-                            ) {
-                                Icon(icon[k]!!, null, tint = if (on) cs.primary else cs.onSurfaceVariant, modifier = Modifier.size(23.dp))
-                                Text(t.s(label[k]!!), fontSize = 11.5.sp, fontWeight = if (on) FontWeight.Bold else FontWeight.SemiBold, color = if (on) cs.onSurface else cs.onSurfaceVariant, maxLines = 1)
+                            up
+                        }
+                        if (tapped == true) return@awaitEachGesture
+                        dragging = true
+                        hover = idx
+                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                        scope.launch { lift.animateTo(1.18f, spring(dampingRatio = 0.5f, stiffness = 500f)) }
+                        var lastX = down.position.x
+                        while (true) {
+                            val c = awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull { it.id == down.id } ?: break
+                            c.consume() // the tabs underneath don't see this as a tap
+                            lastX = c.position.x
+                            if (!c.pressed) break
+                            scope.launch { x.snapTo(leftFor(lastX)) }
+                            val h = slotAt(lastX)
+                            if (h != hover) {
+                                hover = h
+                                if (TABS[h] != "add") haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            }
+                        }
+                        // Let go over the + button and the droplet goes back where it was.
+                        val target = slotAt(lastX).let { if (TABS[it] == "add") idx else it }
+                        dragging = false
+                        scope.launch { lift.animateTo(1f, spring(dampingRatio = 0.5f, stiffness = 400f)) }
+                        scope.launch { x.animateTo(target * cwPx, settle) }
+                        if (target != idx) vm.go(TABS[target])
+                    }
+                }
+                Box(Modifier.fillMaxSize().then(drag)) {
+                    val up = ((lift.value - 1f) / 0.18f).coerceIn(0f, 1f) // 0 resting, 1 held
+                    Box(
+                        Modifier.offset { IntOffset(x.value.roundToInt(), 0) }.width(cw).fillMaxHeight()
+                            .graphicsLayer {
+                                scaleX = squish.value * lift.value
+                                scaleY = (2f - squish.value) * (1f + (lift.value - 1f) * 0.45f)
+                            }
+                            .clip(RoundedCornerShape(28.dp))
+                            .background(cs.primaryContainer.copy(alpha = 0.72f - 0.22f * up))
+                            .border(
+                                (1f + up).dp,
+                                Brush.linearGradient(listOf(Color.White.copy(alpha = if (LocalDark.current) 0.3f + 0.3f * up else 0.8f + 0.2f * up), Color.White.copy(alpha = 0.06f + 0.14f * up))),
+                                RoundedCornerShape(28.dp),
+                            ),
+                    )
+                    Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
+                        TABS.forEachIndexed { i, k ->
+                            if (k == "add") {
+                                Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                                    Box(
+                                        Modifier.size(52.dp).clip(CircleShape).background(cs.primary.copy(alpha = 0.9f))
+                                            .border(1.dp, Brush.linearGradient(listOf(Color.White.copy(alpha = 0.75f), Color.White.copy(alpha = 0.1f))), CircleShape)
+                                            .clickable(onClick = add),
+                                        contentAlignment = Alignment.Center,
+                                    ) { Icon(AppIcons.Plus, t.s(R.string.add_aria), tint = cs.onPrimary, modifier = Modifier.size(26.dp)) }
+                                }
+                            } else {
+                                // While the droplet is held, the tab under it lights up instead of the current one.
+                                val on = if (dragging) hover == i else vm.tab == k
+                                Column(
+                                    Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(26.dp)).clickable { vm.go(k) },
+                                    horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
+                                ) {
+                                    Icon(icon[k]!!, null, tint = if (on) cs.primary else cs.onSurfaceVariant, modifier = Modifier.size(23.dp))
+                                    Text(t.s(label[k]!!), fontSize = 11.5.sp, fontWeight = if (on) FontWeight.Bold else FontWeight.SemiBold, color = if (on) cs.onSurface else cs.onSurfaceVariant, maxLines = 1)
+                                }
                             }
                         }
                     }
@@ -359,7 +439,7 @@ private fun SheetHost(vm: AppVM, backdrop: Backdrop?) {
     if (s != null) last = s
     val maxH = LocalConfiguration.current.screenHeightDp.dp * 0.92f
     Box(Modifier.fillMaxSize()) {
-        Scrim(s != null, if (glass) 0.22f else 0.45f) { vm.sheet = null; vm.keypad = null }
+        Scrim(s != null, if (glass) 0.22f else 0.45f) { vm.sheet = null }
         AnimatedVisibility(
             s != null, modifier = Modifier.align(Alignment.BottomCenter).imePadding(),
             enter = slideInVertically(tween(260)) { it / 3 } + fadeIn(tween(200)),
@@ -371,7 +451,7 @@ private fun SheetHost(vm: AppVM, backdrop: Backdrop?) {
             ) {
                 Column(
                     Modifier.verticalScroll(rememberScrollState()).navigationBarsPadding()
-                        .padding(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 18.dp + LocalKeypadPad.current),
+                        .padding(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 18.dp),
                     verticalArrangement = Arrangement.spacedBy(14.dp),
                 ) {
                     Box(Modifier.align(Alignment.CenterHorizontally).size(40.dp, 4.dp).clip(CircleShape).background(cs.outlineVariant))

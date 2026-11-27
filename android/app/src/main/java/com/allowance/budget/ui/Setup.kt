@@ -111,10 +111,9 @@ fun SetupScreen(vm: AppVM) {
             }
         }
         PrimaryButton(t.s(R.string.save), Modifier.fillMaxWidth()) {
-            vm.keypad = null
             vm.saveBudget(amt.value ?: 0, every, daily.value ?: 0, if (s.midStart) dailyNext.value ?: 0 else null, start, left.value, firstMonthNow)
         }
-        GhostButton(t.s(R.string.set_redo), Modifier.fillMaxWidth()) { vm.keypad = null; vm.openOnboard() }
+        GhostButton(t.s(R.string.set_redo), Modifier.fillMaxWidth()) { vm.openOnboard() }
         AppCard {
             CardTitle(t.s(R.string.ap_title))
             Appearance(vm)
@@ -163,7 +162,7 @@ fun Appearance(vm: AppVM) {
         Row(
             Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp))
                 .background(if (LocalGlass.current) cs.surface.copy(alpha = 0.35f) else cs.surfaceContainerHigh)
-                .clickable { vm.keypad = null; vm.langPicker = true }.padding(horizontal = 18.dp, vertical = 14.dp),
+                .clickable { vm.langPicker = true }.padding(horizontal = 18.dp, vertical = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(Modifier.weight(1f)) {

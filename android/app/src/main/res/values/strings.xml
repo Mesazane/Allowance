@@ -12,9 +12,6 @@
     <string name="when_day">Day {d} of {n}</string>
     <string name="bell">Notifications</string>
     <string name="bell_new">Notifications, {n} new</string>
-    <string name="kp_amount">Amount</string>
-    <string name="kp_done">Done</string>
-    <string name="kp_del">Delete</string>
     <string name="undo">Undo</string>
     <string name="view">View</string>
     <string name="cancel">Cancel</string>

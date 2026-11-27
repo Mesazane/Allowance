@@ -11,7 +11,6 @@
     'add.aria': 'Add spending',
     'when.day': 'Day {d} of {n}',
     'bell': 'Notifications', 'bell.new': 'Notifications, {n} new',
-    'kp.amount': 'Amount', 'kp.done': 'Done', 'kp.del': 'Delete',
     'undo': 'Undo', 'view': 'View', 'cancel': 'Cancel', 'save': 'Save', 'done': 'Done', 'next': 'Next', 'add': 'Add', 'amount': 'Amount', 'date': 'Date',
     'date.first': '{m} 1st',
 

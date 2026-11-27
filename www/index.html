@@ -301,29 +301,15 @@ html.kb-open .sheet{padding-bottom:18px}
 .calc{font-size:14px;color:var(--accent-text);font-weight:600;min-height:1.4em}
 .err{color:var(--debt-ink) !important}
 
-/* Money fields: "Rp" in front, dots while typing, filled in with the app's own keypad */
+/* Money fields: "Rp" in front, dots while typing, the phone's own number keyboard */
 .hint{font-size:12.5px;color:var(--muted)}
 .hint:empty{display:none}
 .money{position:relative;display:flex;align-items:center}
 .money .cur{position:absolute;left:14px;font-family:var(--display);font-weight:600;font-size:19px;color:var(--muted);pointer-events:none}
-.money .inp{padding-left:50px;caret-color:transparent;cursor:pointer}
-.money.active .inp{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.money .inp{padding-left:50px}
+.money .inp:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft);outline:none}
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 
-.keypad{position:fixed;left:0;right:0;bottom:0;z-index:25;background:var(--surface);border-top:1px solid var(--line);
-  box-shadow:0 -10px 30px var(--shadow);border-radius:20px 20px 0 0;padding:8px 10px calc(env(safe-area-inset-bottom) + 10px);
-  transform:translateY(105%);visibility:hidden;transition:transform .25s cubic-bezier(.22,1,.36,1), visibility 0s linear .25s}
-.keypad.open{transform:none;visibility:visible;transition:transform .25s cubic-bezier(.22,1,.36,1), visibility 0s}
-.kp-in{max-width:480px;margin:0 auto}
-.kp-top{display:flex;justify-content:space-between;align-items:center;padding:2px 4px 8px;gap:12px}
-.kp-top span{font-size:13px;font-weight:600;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.kp-top button{border:0;background:var(--accent);color:var(--accent-ink);font-weight:700;border-radius:10px;padding:8px 18px}
-.kp-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-.kp-grid button{height:54px;border:0;border-radius:14px;background:var(--bg);font-family:var(--display);font-size:24px;font-weight:600;color:var(--ink);
-  touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;display:flex;align-items:center;justify-content:center}
-.kp-grid button:active{background:var(--accent-soft)}
-.kp-grid .k000{font-size:19px}
-.kp-grid .kdel svg{width:26px;height:26px}
 
 /* Spending / Money in switch */
 .seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:4px;margin-bottom:14px}
@@ -383,7 +369,7 @@ html.kb-open .sheet{padding-bottom:18px}
 
 /* ---------- Liquid Glass style ----------
    Translucent, blurred surfaces over a soft colour field. On Chromium the floating pieces (tab bar, sheets,
-   keypad, dialogs, toast, notifications) also refract what's behind their edges through an SVG
+   dialogs, toast, notifications) also refract what's behind their edges through an SVG
    displacement map that JavaScript builds for each element's size and corner radius (see LG below). */
 .lg-defs{position:absolute;width:0;height:0;overflow:hidden;pointer-events:none}
 .bgfx{display:none}
@@ -406,16 +392,16 @@ html[data-style="glass"] .bgfx{display:block;position:fixed;inset:-12%;z-index:-
   radial-gradient(40% 28% at 92% 28%, color-mix(in srgb, var(--safe) 55%, transparent), transparent 72%),
   radial-gradient(44% 30% at 18% 62%, color-mix(in srgb, var(--danger) 40%, transparent), transparent 72%),
   radial-gradient(42% 30% at 86% 88%, color-mix(in srgb, var(--accent) 50%, transparent), transparent 72%)}
-html[data-style="glass"] :is(.card, .bell, .note-panel, .sheet, .keypad, .dlg, .toast, nav.tabs .in, .monthnav button, .seg, .ob .opt, .optlist, .lrow){
+html[data-style="glass"] :is(.card, .bell, .note-panel, .sheet, .dlg, .toast, nav.tabs .in, .monthnav button, .seg, .ob .opt, .optlist, .lrow){
   background:var(--gl-tint);
   -webkit-backdrop-filter:blur(20px) saturate(1.8); backdrop-filter:blur(20px) saturate(1.8);
   border:1px solid var(--gl-border);
   box-shadow:inset 1.5px 1.5px 0 -.5px var(--gl-hi), inset -1px -1px 0 -.5px var(--gl-lo), 0 10px 30px -6px var(--shadow);
 }
-html[data-style="glass"] :is(.sheet, .keypad, .dlg, .note-panel){background:var(--gl-strong)}
+html[data-style="glass"] :is(.sheet, .dlg, .note-panel){background:var(--gl-strong)}
 html[data-style="glass"] .toast{background:var(--gl-strong);color:var(--ink)}
 html[data-style="glass"] .toast button{color:var(--accent-text)}
-html[data-style="glass"] :is(.inp, .chip, .btn.ghost, .kp-grid button, .orow, .dlg .cancel){background:color-mix(in srgb, var(--surface) 38%, transparent);border-color:var(--gl-border)}
+html[data-style="glass"] :is(.inp, .chip, .btn.ghost, .orow, .dlg .cancel){background:color-mix(in srgb, var(--surface) 38%, transparent);border-color:var(--gl-border)}
 html[data-style="glass"] .optlist .orow{background:none}
 html[data-style="glass"] .chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent)}
 html[data-style="glass"] .btn:not(.ghost){box-shadow:inset 1px 1px 0 -.5px rgba(255,255,255,.55), 0 6px 16px -6px var(--shadow)}
@@ -440,12 +426,19 @@ html[data-style="glass"] nav.tabs .ind{display:block;position:absolute;z-index:0
   transition:transform .55s cubic-bezier(.34,1.45,.5,1), width .35s cubic-bezier(.34,1.45,.5,1), opacity .2s}
 html[data-style="glass"] nav.tabs .ind.squish{animation:squish .5s cubic-bezier(.34,1.45,.5,1)}
 @keyframes squish{30%{border-radius:22px 34px 34px 22px / 26px 30px 30px 26px;scale:1.12 .9}}
+/* Hold the current tab and slide: the droplet lifts, follows the finger, and the tab under it lights up. */
+html[data-style="glass"] nav.tabs .in{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+html[data-style="glass"] nav.tabs .ind.held{scale:1.18 1.08;background:color-mix(in srgb, var(--accent-soft) 55%, transparent);
+  box-shadow:inset 2px 2px 0 -.5px var(--gl-hi), inset -1.5px -1.5px 0 -.5px var(--gl-lo), 0 10px 24px -6px var(--shadow)}
+html[data-style="glass"] nav.tabs .in.dragging button[aria-current="page"]{color:var(--muted)}
+html[data-style="glass"] nav.tabs .in.dragging button[aria-current="page"] svg{color:inherit;transform:none}
+html[data-style="glass"] nav.tabs .in.dragging button.hover{color:var(--ink)}
+html[data-style="glass"] nav.tabs .in.dragging button.hover svg{color:var(--accent-text);transform:translateY(-2px) scale(1.1)}
 html[data-style="glass"] .toast{bottom:calc(env(safe-area-inset-bottom) + 104px)}
-html[data-style="glass"] .keypad{border-radius:28px 28px 0 0}
 html[data-style="glass"] .sheet{border-radius:28px 28px 0 0}
 html[data-style="glass"] .card{border-radius:22px}
 @media (prefers-reduced-transparency: reduce){
-  html[data-style="glass"] :is(.card, .bell, .note-panel, .sheet, .keypad, .dlg, .toast, nav.tabs .in, .monthnav button, .seg){background:var(--surface);-webkit-backdrop-filter:none;backdrop-filter:none}
+  html[data-style="glass"] :is(.card, .bell, .note-panel, .sheet, .dlg, .toast, nav.tabs .in, .monthnav button, .seg){background:var(--surface);-webkit-backdrop-filter:none;backdrop-filter:none}
 }
 </style>
 </head>
@@ -485,18 +478,6 @@ html[data-style="glass"] .card{border-radius:22px}
 </div>
 <div class="dlg-bg" id="dlgBg" role="dialog" aria-modal="true" aria-labelledby="dlgTitle">
   <div class="dlg" id="dlg"></div>
-</div>
-<div class="keypad" id="keypad" aria-hidden="true">
-  <div class="kp-in">
-    <div class="kp-top"><span id="kpLabel"></span><button type="button" data-key="done" data-t="kp.done"></button></div>
-    <div class="kp-grid">
-      <button type="button" data-key="1">1</button><button type="button" data-key="2">2</button><button type="button" data-key="3">3</button>
-      <button type="button" data-key="4">4</button><button type="button" data-key="5">5</button><button type="button" data-key="6">6</button>
-      <button type="button" data-key="7">7</button><button type="button" data-key="8">8</button><button type="button" data-key="9">9</button>
-      <button type="button" data-key="000" class="k000">000</button><button type="button" data-key="0">0</button>
-      <button type="button" data-key="del" class="kdel" data-t-aria="kp.del"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 5H9l-6 7 6 7h12a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1z"/><path d="M17 9l-6 6M11 9l6 6"/></svg></button>
-    </div>
-  </div>
 </div>
 <div class="toast" id="toast" role="status"><span id="toastMsg"></span><button type="button" id="toastBtn"></button></div>
 
@@ -788,7 +769,7 @@ const LG = (() => {
   const ok = !!window.chrome && CSS.supports('backdrop-filter', 'blur(1px)') && typeof ResizeObserver === 'function';
   const NS = 'http://www.w3.org/2000/svg';
   const defs = document.getElementById('lgDefs');
-  const SEL = 'nav.tabs .in, .sheet, .keypad, .dlg, .toast, .note-panel, .bell';
+  const SEL = 'nav.tabs .in, .sheet, .dlg, .toast, .note-panel, .bell';
   const tracked = new Set();
   let n = 0, pending = new Set(), raf = 0;
   const ro = ok ? new ResizeObserver(es => { es.forEach(e => pending.add(e.target)); schedule(); }) : null;
@@ -838,7 +819,7 @@ const LG = (() => {
       + disp(scale * .93, 'dg') + only('dg', '0 0 0 0 0 0 1 0 0 0 0 0 0 0 0', 'g')
       + disp(scale * .86, 'db') + only('db', '0 0 0 0 0 0 0 0 0 0 0 0 1 0 0', 'b')
       + '<feBlend in="r" in2="g" mode="screen" result="rg"/><feBlend in="rg" in2="b" mode="screen"/>';
-    const v = `blur(${el.matches('.sheet, .keypad, .note-panel, .dlg') ? 14 : 5}px) url(#${id}) saturate(1.8)`;
+    const v = `blur(${el.matches('.sheet, .note-panel, .dlg') ? 14 : 5}px) url(#${id}) saturate(1.8)`;
     el.style.backdropFilter = v; el.style.webkitBackdropFilter = '';
   }
   function clear(el){ el.style.backdropFilter = ''; delete el.dataset.lgKey; }
@@ -873,7 +854,6 @@ function render(){
   if (enterNext){ void view.offsetWidth; view.classList.add('enter'); enterNext = false; }
   updateBell();
   moveInd();
-  if (kpTarget && !kpTarget.isConnected) closeKeypad();
 }
 
 // Slide the glass droplet in the tab bar to the current tab.
@@ -889,6 +869,71 @@ function moveInd(){
   indAt = tab;
 }
 window.addEventListener('resize', () => { indAt = null; moveInd(); });
+function goTab(t){
+  if (t !== tab){ enterNext = true; spinNext = true; }
+  tab = t; state.tab = tab; save(); openDay = null; window.scrollTo(0, 0); render();
+}
+
+// Liquid Glass tab bar: hold the current tab (or slide it sideways) to pick the droplet up, slide it over
+// the tab you want and let go: that tab opens. Letting go over + puts it back. A quick tap is still a tap.
+(() => {
+  const bar = $('#tabsIn'), ind = $('#tabInd');
+  const btns = () => [...bar.querySelectorAll('button')];
+  const buzz = ms => { try { navigator.vibrate && navigator.vibrate(ms); } catch (e){} };
+  let g = null, swallow = false;
+  const slotAt = x => { const bs = btns(); for (let i = 0; i < bs.length; i++) if (x < bs[i].getBoundingClientRect().right) return i; return bs.length - 1; };
+  function follow(x){
+    const bs = btns(), r = bar.getBoundingClientRect(), w = ind.offsetWidth;
+    const min = bs[0].offsetLeft, max = bs[bs.length - 1].offsetLeft + bs[bs.length - 1].offsetWidth - w;
+    let l = x - r.left - w / 2;
+    if (l < min) l = min + (l - min) * .25; else if (l > max) l = max + (l - max) * .25;  // rubber band
+    ind.style.transform = 'translateX(' + l + 'px)';
+    const i = slotAt(x);
+    if (i !== g.hover){
+      g.hover = i;
+      bs.forEach((b, j) => b.classList.toggle('hover', j === i && !b.classList.contains('add')));
+      if (!bs[i].classList.contains('add')) buzz(4);
+    }
+  }
+  function pickUp(){
+    if (!g || g.active) return;
+    g.active = true;
+    try { bar.setPointerCapture(g.id); } catch (e){}
+    bar.classList.add('dragging'); ind.classList.add('held');
+    ind.style.transition = 'scale .3s cubic-bezier(.34,1.56,.64,1), background .2s, box-shadow .2s';
+    buzz(10);
+    follow(g.lastX);
+  }
+  function drop(cancelled){
+    clearTimeout(g.timer);
+    const was = g; g = null;
+    if (!was.active) return;  // a plain tap: the click handler takes it
+    swallow = true; setTimeout(() => { swallow = false; }, 400);
+    const bs = btns(), b = bs[slotAt(was.lastX)];
+    bar.classList.remove('dragging'); ind.classList.remove('held'); ind.style.transition = '';
+    bs.forEach(x => x.classList.remove('hover'));
+    const target = !cancelled && b && b.dataset.tab ? b.dataset.tab : tab;
+    if (target !== tab) goTab(target); else { indAt = tab; const cur = bs.find(x => x.dataset.tab === tab); ind.style.transform = 'translateX(' + cur.offsetLeft + 'px)'; }
+  }
+  bar.addEventListener('pointerdown', e => {
+    if (root.dataset.style !== 'glass' || e.button > 0 || g) return;
+    const b = e.target.closest('button[data-tab]');
+    if (!b || b.dataset.tab !== tab) return;
+    g = { id: e.pointerId, x0: e.clientX, lastX: e.clientX, active: false, hover: null, timer: setTimeout(pickUp, 170) };
+  });
+  bar.addEventListener('pointermove', e => {
+    if (!g || e.pointerId !== g.id) return;
+    g.lastX = e.clientX;
+    if (!g.active){ if (Math.abs(e.clientX - g.x0) > 8){ clearTimeout(g.timer); pickUp(); } return; }
+    e.preventDefault();
+    follow(e.clientX);
+  });
+  bar.addEventListener('pointerup', e => { if (g && e.pointerId === g.id){ g.lastX = e.clientX; drop(false); } });
+  bar.addEventListener('pointercancel', e => { if (g && e.pointerId === g.id) drop(true); });
+  // The click that follows letting go of the droplet isn't a tap on a tab.
+  document.addEventListener('click', e => { if (swallow && e.target.closest('nav.tabs')){ swallow = false; e.stopPropagation(); e.preventDefault(); } }, true);
+  bar.addEventListener('contextmenu', e => { if (root.dataset.style === 'glass') e.preventDefault(); });
+})();
 
 function renderToday(){
   const td = todayStr(), ym = td.slice(0, 7), day = +td.slice(8, 10);
@@ -1222,7 +1267,6 @@ function openSheet(html, onOpen){
 }
 // Slide the sheet down and fade the backdrop before removing it.
 function closeSheet(){
-  closeKeypad();
   if (!sheetBg.classList.contains('open') || sheetBg.classList.contains('closing')) return;
   const my = ++sheetToken;
   const done = () => { if (my !== sheetToken) return; sheetBg.classList.remove('open', 'closing'); sheet.innerHTML = ''; };
@@ -1230,8 +1274,8 @@ function closeSheet(){
   sheetBg.classList.add('closing');
   setTimeout(done, 220);
 }
-// Only a tap that starts on the dimmed backdrop closes the sheet. When the keypad closes mid-tap the sheet
-// drops by the keypad's height, and the finger can lift over the backdrop; that must not count.
+// Only a tap that starts on the dimmed backdrop closes the sheet. When the phone keyboard closes mid-tap the
+// sheet drops by the keyboard's height, and the finger can lift over the backdrop; that must not count.
 let downOnSheetBg = false;
 sheetBg.addEventListener('pointerdown', e => { downOnSheetBg = e.target === sheetBg; });
 sheetBg.addEventListener('click', e => { if (e.target === sheetBg && downOnSheetBg) closeSheet(); downOnSheetBg = false; });
@@ -1254,7 +1298,7 @@ function openLangPicker(){
 
 function amountField(id, label, val, hint){
   return `<div class="field"><label for="${id}">${label}</label>
-    <div class="money"><span class="cur" aria-hidden="true">Rp</span><input class="inp big num" id="${id}" data-money readonly inputmode="none" placeholder="0" value="${val ? nf.format(val) : ''}" autocomplete="off"></div>
+    <div class="money"><span class="cur" aria-hidden="true">Rp</span><input class="inp big num" id="${id}" data-money type="text" inputmode="numeric" pattern="[0-9.]*" enterkeyhint="done" placeholder="0" value="${val ? nf.format(val) : ''}" autocomplete="off"></div>
     <span class="hint" id="${id}P">${hint || ''}</span></div>`;
 }
 // Show an error under a money field; it goes back to its normal hint as soon as the amount changes.
@@ -1638,7 +1682,6 @@ function renderOnboard(){
       <div class="ob-dots" role="img" aria-label="${t('ob.step', { i: ob.i + 1, n: steps.length })}">${steps.map((_, j) => `<i class="${j === ob.i ? 'on' : ''}"></i>`).join('')}</div></div>
     <div class="ob-body ${ob.dir > 0 ? 'fwd' : ob.dir < 0 ? 'bwd' : ''}"><h1 id="obTitle">${title}</h1><p class="lead">${lead}</p>${body}</div>
     <div class="ob-foot">${foot}</div></div>`;
-  if (kpTarget && !kpTarget.isConnected) closeKeypad();
   obEl.setAttribute('role', 'dialog'); obEl.setAttribute('aria-modal', 'true'); obEl.setAttribute('aria-labelledby', 'obTitle');
   ob.dir = 0;
   // Keep what's typed in `ob` as it changes.
@@ -1673,61 +1716,25 @@ function obFinish(){
   toast(again ? t('toast.updated') : t('toast.allSet'));
 }
 
-/* ---------- number keypad for money fields ---------- */
-// Money fields are read-only so the phone keyboard never opens; this keypad fills them in instead.
-const keypad = $('#keypad');
-let kpTarget = null;
-function kpSet(digits){
-  digits = String(digits).replace(/\D/g, '').replace(/^0+/, '').slice(0, 12);
-  kpTarget.value = digits ? nf.format(+digits) : '';
-  kpTarget.dispatchEvent(new Event('input', { bubbles: true }));
-}
-function openKeypad(input){
-  if (kpTarget === input && keypad.classList.contains('open')) return;
-  document.querySelectorAll('.money.active').forEach(m => m.classList.remove('active'));
-  kpTarget = input;
-  const wrap = input.closest('.money'); if (wrap) wrap.classList.add('active');
-  const lab = document.querySelector('label[for="' + input.id + '"]');
-  $('#kpLabel').textContent = lab ? lab.textContent : t('kp.amount');
-  keypad.classList.add('open'); keypad.setAttribute('aria-hidden', 'false');
-  LG.sync();
-  setKb(keypad.offsetHeight);
-}
-function closeKeypad(){
-  if (!kpTarget && !keypad.classList.contains('open')) return;
-  document.querySelectorAll('.money.active').forEach(m => m.classList.remove('active'));
-  kpTarget = null; keypad.classList.remove('open'); keypad.setAttribute('aria-hidden', 'true');
-  setKb(0);
-}
-// Keep focus on the field while tapping keys.
-keypad.addEventListener('pointerdown', e => { if (e.target.closest('button')) e.preventDefault(); });
-keypad.addEventListener('mousedown', e => e.preventDefault());
-keypad.addEventListener('click', e => {
-  const k = e.target.closest('[data-key]'); if (!k || !kpTarget) return;
-  const key = k.dataset.key, digits = kpTarget.value.replace(/\D/g, '');
-  if (key === 'done'){ const el = kpTarget; closeKeypad(); el.blur(); return; }
-  if (key === 'del') kpSet(digits.slice(0, -1));
-  else if (key === '000'){ if (digits) kpSet(digits + '000'); }
-  else kpSet(digits + key);
-});
-document.addEventListener('focusin', e => {
-  if (e.target.matches && e.target.matches('[data-money]')) openKeypad(e.target);
-  // Typing somewhere else (the phone keyboard takes over). Tapping a button doesn't close it here: that
-  // would move the sheet mid-tap. The click handler below closes it once the tap has landed.
-  else if (kpTarget && e.target.matches && e.target.matches('input, textarea, select')) closeKeypad();
-});
-document.addEventListener('click', e => {
-  if (e.target.closest('[data-money]')) return openKeypad(e.target.closest('[data-money]'));
-  if (kpTarget && !e.target.closest('#keypad, .money, [data-add]')) closeKeypad();
-});
-// A real keyboard (on a computer) still works.
-document.addEventListener('keydown', e => {
-  if (!e.target.matches || !e.target.matches('[data-money]')) return;
-  if (kpTarget !== e.target) openKeypad(e.target);
-  const digits = e.target.value.replace(/\D/g, '');
-  if (/^[0-9]$/.test(e.key)){ e.preventDefault(); kpSet(digits + e.key); }
-  else if (e.key === 'Backspace'){ e.preventDefault(); kpSet(digits.slice(0, -1)); }
-});
+/* ---------- money fields ---------- */
+// Typed with the phone's own number keyboard (inputmode="numeric"). Keep only digits, show them with
+// thousands dots, and keep the cursor after the same digit it was after.
+document.addEventListener('input', e => {
+  const el = e.target;
+  if (!el.matches || !el.matches('[data-money]')) return;
+  const caret = el.selectionStart == null ? el.value.length : el.selectionStart;
+  const before = el.value.slice(0, caret).replace(/\D/g, '').length;
+  const digits = el.value.replace(/\D/g, '').replace(/^0+/, '').slice(0, 12);
+  const out = digits ? nf.format(+digits) : '';
+  if (out === el.value) return;
+  el.value = out;
+  let pos = 0, seen = 0;
+  const keep = Math.min(before, digits.length);
+  while (pos < out.length && seen < keep){ if (/\d/.test(out[pos])) seen++; pos++; }
+  if (document.activeElement === el) el.setSelectionRange(pos, pos);
+}, true);
+// The keyboard's "done" key closes it instead of submitting the form.
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches && e.target.matches('[data-money]')){ e.preventDefault(); e.target.blur(); } });
 
 /* ---------- recent changes (undo) ---------- */
 // Before each change, a copy of everything is kept on this phone (last 20), so any change can be undone.
@@ -1780,7 +1787,7 @@ document.addEventListener('click', async e => {
   const b = e.target.closest('[data-act],[data-tab]');
   if (!b) return;
   if (b.dataset.fromPanel) closePanel();
-  if (b.dataset.tab){ if (b.dataset.tab !== tab){ enterNext = true; spinNext = true; } tab = b.dataset.tab; state.tab = tab; save(); openDay = null; window.scrollTo(0, 0); render(); return; }
+  if (b.dataset.tab){ goTab(b.dataset.tab); return; }
   const act = b.dataset.act, id = b.dataset.id;
   switch (act){
     case 'close': closeSheet(); break;
@@ -1878,7 +1885,7 @@ try {
   if (window.visualViewport){
     // The visible area shrinks while the page behind it doesn't.
     const vv = window.visualViewport;
-    const update = () => { if (!keypad.classList.contains('open')) setKb(window.innerHeight - vv.height - vv.offsetTop); };
+    const update = () => setKb(window.innerHeight - vv.height - vv.offsetTop);
     vv.addEventListener('resize', update);
     vv.addEventListener('scroll', update);
   }

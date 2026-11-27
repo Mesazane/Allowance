@@ -11,9 +11,6 @@
     <string name="when_day">Hari ke-{d} dari {n}</string>
     <string name="bell">Notifikasi</string>
     <string name="bell_new">Notifikasi, {n} baru</string>
-    <string name="kp_amount">Jumlah</string>
-    <string name="kp_done">Selesai</string>
-    <string name="kp_del">Hapus</string>
     <string name="undo">Urungkan</string>
     <string name="view">Lihat</string>
     <string name="cancel">Batal</string>

@@ -62,7 +62,7 @@ fun SheetContent(vm: AppVM, s: Sheet) {
 @Composable
 private fun SheetTitle(text: String) = Text(text, fontSize = 21.sp, fontWeight = FontWeight.Bold)
 
-private fun close(vm: AppVM) { vm.sheet = null; vm.keypad = null }
+private fun close(vm: AppVM) { vm.sheet = null }
 
 /** Spending / Money in, as a two-way segmented switch. */
 @Composable
@@ -110,7 +110,7 @@ private fun AddSheet(vm: AppVM, s: Sheet.Add) {
         TwoButtons(t.s(R.string.cancel), t.s(R.string.add), { close(vm) }) {
             val a = amount.value ?: 0
             if (a <= 0) amount.error = t.s(R.string.err_amount)
-            else { vm.keypad = null; vm.addSpend(date, a, note.trim()) }
+            else vm.addSpend(date, a, note.trim())
         }
     } else {
         TextInput(t.s(R.string.in_from), note, { note = it.take(60) }, t.s(R.string.in_fromPh))
@@ -142,7 +142,7 @@ private fun AddSheet(vm: AppVM, s: Sheet.Add) {
         }
         TwoButtons(t.s(R.string.cancel), t.s(R.string.in_addBtn), { close(vm) }) {
             if (amt <= 0) amount.error = t.s(R.string.err_amount)
-            else { vm.keypad = null; vm.addExtra(date, amt, note.trim(), mode) }
+            else vm.addExtra(date, amt, note.trim(), mode)
         }
     }
     if (pick) DatePick(date, vm.today, { pick = false }) { date = it; pick = false }
@@ -172,7 +172,7 @@ private fun RecSheet(vm: AppVM, s: Sheet.Rec) {
             Chips {
                 unused.forEach { (_, p) ->
                     val pn = t.presetName(p)
-                    Chip("+ $pn", name == pn) { name = pn; every = p.every; everyText = p.every.toString(); vm.keypad = com.allowance.budget.KeypadTarget(amount, t.s(R.string.recs_each)) }
+                    Chip("+ $pn", name == pn) { name = pn; every = p.every; everyText = p.every.toString() }
                 }
             }
         }
@@ -233,7 +233,6 @@ private fun RecSheet(vm: AppVM, s: Sheet.Rec) {
             name.isBlank() -> {}
             amt <= 0 -> amount.error = t.s(R.string.err_amount)
             else -> {
-                vm.keypad = null
                 vm.saveRec(r, Recurring(
                     id = r?.id ?: uid(), name = name.trim(), amount = amt, every = every.coerceIn(1, 60), start = start,
                     day = (dayText.toIntOrNull() ?: 1).coerceIn(1, 31), active = active, spread = spread,

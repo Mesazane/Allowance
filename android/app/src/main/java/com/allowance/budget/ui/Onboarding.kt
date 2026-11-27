@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -67,7 +68,7 @@ fun Onboarding(vm: AppVM, o: Ob) {
     val cs = MaterialTheme.colorScheme
     val steps = vm.obSteps()
     val i = o.i.coerceAtMost(steps.size - 1)
-    Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(horizontal = 20.dp, vertical = 12.dp)) {
+    Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().imePadding().padding(horizontal = 20.dp, vertical = 12.dp)) {
         Row(Modifier.fillMaxWidth().height(44.dp), verticalAlignment = Alignment.CenterVertically) {
             if (i > 0) Text(
                 t.s(R.string.ob_back), color = cs.primary, fontWeight = FontWeight.Bold,
@@ -90,7 +91,7 @@ fun Onboarding(vm: AppVM, o: Ob) {
             label = "ob",
         ) { step ->
             Column(
-                Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(top = 16.dp, bottom = 16.dp + LocalKeypadPad.current),
+                Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(top = 16.dp, bottom = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) { ObStep(vm, o, steps[step]) }
         }
@@ -173,7 +174,7 @@ private fun ObStep(vm: AppVM, o: Ob, key: String) {
             Title(t.s(R.string.ob_startT))
             Muted(t.s(R.string.ob_startL, "d" to t.ord(dayOf(vm.today)), "m" to curM), size = 15)
             OptionCard(t.s(R.string.ob_fromToday), t.s(R.string.ob_fromTodayS, "m" to curM), o.mode == "today") { o.mode = "today" }
-            OptionCard(t.s(R.string.ob_fromFirst, "date" to t.firstOf(ym)), t.s(R.string.ob_fromFirstS), o.mode == "first") { o.mode = "first"; vm.keypad = null }
+            OptionCard(t.s(R.string.ob_fromFirst, "date" to t.firstOf(ym)), t.s(R.string.ob_fromFirstS), o.mode == "first") { o.mode = "first" }
             if (o.mode == "today") {
                 MoneyField(t.s(R.string.ob_leftQ, "m" to curM), o.left, t.s(R.string.ob_leftHint, "n" to nextM, "date" to t.firstOf(next)))
             }

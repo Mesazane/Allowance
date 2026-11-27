@@ -9,7 +9,6 @@
     'add.aria': 'Tambah pengeluaran',
     'when.day': 'Hari ke-{d} dari {n}',
     'bell': 'Notifikasi', 'bell.new': 'Notifikasi, {n} baru',
-    'kp.amount': 'Jumlah', 'kp.done': 'Selesai', 'kp.del': 'Hapus',
     'undo': 'Urungkan', 'view': 'Lihat', 'cancel': 'Batal', 'save': 'Simpan', 'done': 'Selesai', 'next': 'Lanjut', 'add': 'Tambah', 'amount': 'Jumlah', 'date': 'Tanggal',
     'date.first': '1 {m}',
 
