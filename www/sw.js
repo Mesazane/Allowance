@@ -55,6 +55,17 @@ self.addEventListener('fetch', event => {
     return;
   }
 
+  // Language files: network first too. They change together with the page, and an old cached copy next to
+  // a new page shows text keys instead of text. The cached copy is only for offline.
+  if (url.pathname.includes('/locales/')) {
+    event.respondWith(
+      fetch(req)
+        .then(res => { if (res.ok){ const copy = res.clone(); caches.open(VERSION).then(c => c.put(req, copy)); } return res; })
+        .catch(() => caches.match(req))
+    );
+    return;
+  }
+
   // Everything else: cache first.
   event.respondWith(
     caches.match(req).then(hit => hit || fetch(req).then(res => {
