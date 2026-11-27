@@ -46,12 +46,12 @@ On Windows, with the JDK that ships with Unity (or any JDK 17+ in `JAVA_HOME`):
 powershell -ExecutionPolicy Bypass -File scripts\make-signing-key.ps1
 ```
 
-It asks for a password, saves the key to `%USERPROFILE%\.allowancellowance-release.jks` (outside the repo), puts the base64 text for `ANDROID_KEYSTORE_BASE64` on your clipboard and prints the `gh secret set` commands.
+It asks for a password, saves the key to `%USERPROFILE%\.allowance\allowance-release.jks` (outside the repo), puts the base64 text for `ANDROID_KEYSTORE_BASE64` on your clipboard and prints the `gh secret set` commands.
 
 Elsewhere:
 
 ```bash
-keytool -genkeypair -keystore allowance-release.jks -storetype PKCS12 -alias allowance   -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Allowance"
+keytool -genkeypair -keystore allowance-release.jks -storetype PKCS12 -alias allowance \n  -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Allowance"
 base64 -w0 allowance-release.jks        # macOS: base64 -i allowance-release.jks
 ```
 
@@ -63,11 +63,11 @@ Needs a JDK 17+ and an Android SDK with platform 36 and build-tools 36.0.0. The 
 (`<Unity>\Editor\Data\PlaybackEngines\AndroidPlayer\OpenJDK` and `...\SDK`) work:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File scriptsuild-apk.ps1
+powershell -ExecutionPolicy Bypass -File scripts\build-apk.ps1
 ```
 
 It uses `JAVA_HOME` / `ANDROID_HOME` if they're set (falling back to Unity's), signs with your key if
-`%USERPROFILE%\.allowancellowance-release.jks` exists (asking for its password), and writes `allowance.apk`
+`%USERPROFILE%\.allowance\allowance-release.jks` exists (asking for its password), and writes `allowance.apk`
 in the repo root. Install it with `adb install -r allowance.apk`, or copy it to the phone.
 
 Or open the `android/` folder in Android Studio and press Run, or run `android\gradlew.bat assembleDebug`.
