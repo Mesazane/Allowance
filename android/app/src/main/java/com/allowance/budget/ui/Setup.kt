@@ -3,6 +3,28 @@ package com.allowance.budget.ui
 import android.os.Build
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.dynamicDarkColorScheme
+import androidx.compose.material3.dynamicLightColorScheme
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.IntOffset
+import kotlin.math.roundToInt
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -162,13 +184,9 @@ fun Appearance(vm: AppVM) {
                 themes.indexOf(vm.theme).coerceAtLeast(0),
             ) { vm.changeTheme(themes[it]) }
         }
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Label(t.s(R.string.ap_colors))
-            val opts = buildList {
-                if (Build.VERSION.SDK_INT >= 31) add("dynamic" to Triple(t.s(R.string.ap_dynamic), null, t.s(R.string.ap_dynamicS)))
-                add("latte" to Triple(t.s(R.string.col_latte), null, t.s(R.string.ap_latteS)))
-            }
-            OptionList(opts.map { it.second }, opts.indexOfFirst { it.first == vm.colors }.coerceAtLeast(0)) { vm.changeColors(opts[it].first) }
+            ColorPicker(vm)
         }
         val tag = AppCompatDelegate.getApplicationLocales().toLanguageTags().split(",").firstOrNull()?.takeIf { it.isNotBlank() }
         Row(
@@ -183,6 +201,88 @@ fun Appearance(vm: AppVM) {
             }
             Icon(AppIcons.Right, null, Modifier.size(20.dp), tint = cs.onSurfaceVariant)
         }
+    }
+}
+
+private val COLOR_NAMES = mapOf(
+    "latte" to R.string.col_latte, "sage" to R.string.col_sage, "ocean" to R.string.col_ocean,
+    "lavender" to R.string.col_lavender, "rose" to R.string.col_rose, "matcha" to R.string.col_matcha,
+)
+
+/** Wallpaper colours (Android 12+), the six colour themes, and a custom colour picked on a hue bar. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ColorPicker(vm: AppVM) {
+    val t = LocalTxt.current
+    val ctx = LocalContext.current
+    val dark = LocalDark.current
+    val dynamicOk = Build.VERSION.SDK_INT >= 31
+    // "dynamic" on a phone without wallpaper colours shows as Latte, which is what it gets.
+    val current = if (vm.colors == "dynamic" && !dynamicOk) "latte" else vm.colors
+    val custom = current.startsWith("h:")
+    val hue = colorHue(current) ?: 200f
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        if (dynamicOk) {
+            val wall = if (dark) dynamicDarkColorScheme(ctx).primary else dynamicLightColorScheme(ctx).primary
+            Swatch(SolidColor(wall), current == "dynamic", t.s(R.string.ap_dynamic)) { vm.changeColors("dynamic") }
+        }
+        COLOR_PRESETS.forEach { (k, h) ->
+            val c = if (k == "latte") Color(0xFFB08968) else Color.hsl(h, 0.31f, 0.55f)
+            Swatch(SolidColor(c), current == k, t.s(COLOR_NAMES[k]!!)) { vm.changeColors(k) }
+        }
+        Swatch(
+            if (custom) SolidColor(Color.hsl(hue, 0.31f, 0.55f)) else Brush.sweepGradient((0..6).map { Color.hsl((it * 60f) % 360f, 0.6f, 0.65f) }),
+            custom, t.s(R.string.ap_custom),
+        ) { if (!custom) vm.changeColors("h:200") }
+    }
+    Muted(
+        when {
+            current == "dynamic" -> t.s(R.string.ap_dynamic) + " · " + t.s(R.string.ap_dynamicS)
+            current == "latte" -> t.s(R.string.col_latte) + " · " + t.s(R.string.ap_latteS)
+            custom -> t.s(R.string.ap_custom)
+            else -> COLOR_NAMES[current]?.let { t.s(it) } ?: ""
+        },
+    )
+    if (custom) HueBar(hue) { vm.changeColors("h:" + it.roundToInt()) }
+}
+
+@Composable
+private fun Swatch(fill: Brush, selected: Boolean, desc: String, onClick: () -> Unit) {
+    val cs = MaterialTheme.colorScheme
+    Box(
+        Modifier.size(40.dp).clip(CircleShape)
+            .then(if (selected) Modifier.border(2.dp, cs.onSurface, CircleShape).padding(4.dp) else Modifier)
+            .clickable(onClickLabel = desc, onClick = onClick)
+            .semantics { contentDescription = desc },
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(Modifier.fillMaxSize().clip(CircleShape).background(fill), contentAlignment = Alignment.Center) {
+            if (selected) Icon(AppIcons.Check, null, Modifier.size(16.dp), tint = Color.White)
+        }
+    }
+}
+
+/** A rainbow bar: tap or slide along it to pick the hue of a custom colour. */
+@Composable
+private fun HueBar(hue: Float, onChange: (Float) -> Unit) {
+    val rainbow = (0..6).map { Color.hsl((it * 60f) % 360f, 0.6f, 0.62f) }
+    BoxWithConstraints(Modifier.fillMaxWidth().height(32.dp)) {
+        val w = constraints.maxWidth.toFloat()
+        fun set(x: Float) = onChange((x / w).coerceIn(0f, 1f) * 359f)
+        Box(
+            Modifier.fillMaxSize().clip(RoundedCornerShape(99.dp)).background(Brush.horizontalGradient(rainbow))
+                .pointerInput(w) { detectTapGestures { set(it.x) } }
+                .pointerInput(w) { detectHorizontalDragGestures { change, _ -> change.consume(); set(change.position.x) } },
+        )
+        val thumb = 28.dp
+        Box(
+            Modifier
+                .offset {
+                    val t = thumb.roundToPx()
+                    IntOffset((hue / 359f * w - t / 2f).roundToInt().coerceIn(0, (w - t).roundToInt().coerceAtLeast(0)), 2.dp.roundToPx())
+                }
+                .size(thumb).clip(CircleShape).background(Color.hsl(hue, 0.6f, 0.62f)).border(3.dp, Color.White, CircleShape),
+        )
     }
 }
 
