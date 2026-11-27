@@ -107,11 +107,12 @@ fun AllowanceApp(vm: AppVM) {
     vm.txt = txt
     AllowanceTheme(vm.colors) {
         val glass = vm.style == "glass"
-        val bg = rememberBackdrop()
         val nav = rememberBackdrop()
         val sheet = rememberBackdrop()
         val top = rememberBackdrop()
-        val layers = if (glass) Layers(bg, nav, sheet, top) else Layers(null, null, null, null)
+        // Cards sit on the still colour field, so a see-through tint looks the same as blurring it and costs
+        // nothing; only things with moving content behind them sample a backdrop.
+        val layers = if (glass) Layers(null, nav, sheet, top) else Layers(null, null, null, null)
         CompositionLocalProvider(
             LocalVM provides vm, LocalTxt provides txt, LocalGlass provides glass, LocalLayers provides layers,
             LocalKeypadPad provides if (vm.keypad != null) 330.dp else 0.dp,
@@ -122,12 +123,15 @@ fun AllowanceApp(vm: AppVM) {
 @Composable
 private fun Root(vm: AppVM, L: Layers) {
     // Each level is a backdrop source holding everything below it; glass on a level samples the one beneath.
+    // The upper levels only record while something is shown on them: recording costs a little every frame.
+    val sheetLevel = vm.sheet != null || vm.panelOpen || vm.langPicker
+    val topLevel = vm.keypad != null || vm.toast != null
     Box(Modifier.fillMaxSize()) {
-        Box(Modifier.fillMaxSize().backdropSource(L.top)) {
-            Box(Modifier.fillMaxSize().backdropSource(L.sheet)) {
+        Box(Modifier.fillMaxSize().backdropSource(L.top.takeIf { topLevel })) {
+            Box(Modifier.fillMaxSize().backdropSource(L.sheet.takeIf { sheetLevel })) {
                 Box(Modifier.fillMaxSize().backdropSource(L.nav)) {
-                    Background(Modifier.fillMaxSize().backdropSource(L.bg))
-                    CompositionLocalProvider(LocalCardBackdrop provides L.bg) {
+                    Background(Modifier.fillMaxSize())
+                    CompositionLocalProvider(LocalCardBackdrop provides null) {
                         val o = vm.ob
                         if (o != null) Onboarding(vm, o) else MainScreens(vm)
                     }
