@@ -432,6 +432,39 @@ html[data-style="glass"] nav.tabs .ind{display:block;position:absolute;z-index:0
   transition:transform .55s cubic-bezier(.34,1.45,.5,1), width .35s cubic-bezier(.34,1.45,.5,1), opacity .2s}
 html[data-style="glass"] nav.tabs .ind.squish{animation:squish .5s cubic-bezier(.34,1.45,.5,1)}
 @keyframes squish{30%{border-radius:22px 34px 34px 22px / 26px 30px 30px 26px;scale:1.12 .9}}
+/* Tab icons play a little animation when their tab is picked. */
+nav.tabs svg *{transform-box:view-box}
+nav.tabs .fl{opacity:0}
+nav.tabs .mn, nav.tabs .hr, nav.tabs .spin{transform-origin:12px 12px}
+nav.tabs .tl{transform-origin:4px 7px} nav.tabs .tr{transform-origin:20px 7px}
+nav.tabs .bl{transform-origin:4px 17px} nav.tabs .br{transform-origin:20px 17px}
+@media (prefers-reduced-motion: no-preference){
+  /* Today: the clock's hands spin round (minutes twice, hours once) and stop where they were. */
+  nav.tabs button.anim .mn{animation:tab-mn .9s cubic-bezier(.45,0,.2,1)}
+  nav.tabs button.anim .hr{animation:tab-hr .9s cubic-bezier(.45,0,.2,1)}
+  @keyframes tab-mn{to{transform:rotate(720deg)}}
+  @keyframes tab-hr{to{transform:rotate(360deg)}}
+  /* Recurring: the arrows go round once. */
+  nav.tabs button.anim .spin{animation:tab-hr .75s cubic-bezier(.45,0,.2,1)}
+  /* History: the calendar turns solid (outline gone, lines cut out) and back. */
+  nav.tabs button.anim .ol{animation:tab-out .8s ease}
+  nav.tabs button.anim .fl{animation:tab-in .8s ease}
+  @keyframes tab-out{30%,65%{opacity:0}}
+  @keyframes tab-in{30%,65%{opacity:1}}
+  /* Setup: the top knob slides left, the bottom one right, and back. */
+  nav.tabs button.anim .k1{animation:tab-k1 .8s cubic-bezier(.45,0,.2,1)}
+  nav.tabs button.anim .k2{animation:tab-k2 .8s cubic-bezier(.45,0,.2,1)}
+  nav.tabs button.anim .tl{animation:tab-tl .8s cubic-bezier(.45,0,.2,1)}
+  nav.tabs button.anim .tr{animation:tab-tr .8s cubic-bezier(.45,0,.2,1)}
+  nav.tabs button.anim .bl{animation:tab-bl .8s cubic-bezier(.45,0,.2,1)}
+  nav.tabs button.anim .br{animation:tab-br .8s cubic-bezier(.45,0,.2,1)}
+  @keyframes tab-k1{40%,60%{transform:translateX(-6px)}}
+  @keyframes tab-k2{40%,60%{transform:translateX(6px)}}
+  @keyframes tab-tl{40%,60%{transform:scaleX(.4)}}
+  @keyframes tab-tr{40%,60%{transform:scaleX(4)}}
+  @keyframes tab-bl{40%,60%{transform:scaleX(2.5)}}
+  @keyframes tab-br{40%,60%{transform:scaleX(.25)}}
+}
 /* Hold the current tab and slide: the droplet lifts, follows the finger, and the tab under it lights up. */
 html[data-style="glass"] nav.tabs .in{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 html[data-style="glass"] nav.tabs .ind.held{scale:1.18 1.08;background:color-mix(in srgb, var(--accent-soft) 55%, transparent);
@@ -468,11 +501,11 @@ html[data-style="glass"] .card{border-radius:22px}
 <nav class="tabs" data-t-aria="nav.aria">
   <div class="in" id="tabsIn">
     <span class="ind" id="tabInd" aria-hidden="true"></span>
-    <button type="button" data-tab="today"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg><span class="lbl" data-t="nav.today"></span></button>
-    <button type="button" data-tab="recurring"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 12a8 8 0 0 1 14-5.3L20 9M20 4v5h-5M20 12a8 8 0 0 1-14 5.3L4 15M4 20v-5h5"/></svg><span class="lbl" data-t="nav.recurring"></span></button>
+    <button type="button" data-tab="today"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="8"/><path class="mn" d="M12 12V8"/><path class="hr" d="M12 12l3 2"/></svg><span class="lbl" data-t="nav.today"></span></button>
+    <button type="button" data-tab="recurring"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><g class="spin"><path d="M4 12a8 8 0 0 1 14-5.3L20 9M20 4v5h-5M20 12a8 8 0 0 1-14 5.3L4 15M4 20v-5h5"/></g></svg><span class="lbl" data-t="nav.recurring"></span></button>
     <button type="button" class="add" id="addBtn" data-t-aria="add.aria"><span class="plus"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span><span class="lbl" data-t="nav.add"></span></button>
-    <button type="button" data-tab="history"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg><span class="lbl" data-t="nav.history"></span></button>
-    <button type="button" data-tab="setup"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg><span class="lbl" data-t="nav.setup"></span></button>
+    <button type="button" data-tab="history"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><g class="ol"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></g><g class="fl"><mask id="histCut"><rect width="24" height="24" fill="#fff"/><path d="M3 10h18" stroke="#000" stroke-width="2"/></mask><rect x="3" y="4" width="18" height="17" rx="3" fill="currentColor" stroke="none" mask="url(#histCut)"/><path d="M9 2v3M15 2v3" stroke-linecap="round"/></g></svg><span class="lbl" data-t="nav.history"></span></button>
+    <button type="button" data-tab="setup"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path class="tl" d="M4 7h10"/><path class="tr" d="M18 7h2"/><path class="bl" d="M4 17h4"/><path class="br" d="M12 17h8"/><circle class="k1" cx="16" cy="7" r="2"/><circle class="k2" cx="10" cy="17" r="2"/></svg><span class="lbl" data-t="nav.setup"></span></button>
   </div>
 </nav>
 
@@ -891,7 +924,13 @@ function moveInd(){
   indAt = tab;
 }
 window.addEventListener('resize', () => { indAt = null; moveInd(); });
+function animTab(t){
+  const b = document.querySelector('nav.tabs button[data-tab="' + t + '"]'); if (!b) return;
+  b.classList.remove('anim'); void b.offsetWidth; b.classList.add('anim');
+  clearTimeout(b._anim); b._anim = setTimeout(() => b.classList.remove('anim'), 1000);
+}
 function goTab(t){
+  animTab(t);
   if (t !== tab){ enterNext = true; spinNext = true; }
   tab = t; state.tab = tab; save(); openDay = null; window.scrollTo(0, 0); render();
 }

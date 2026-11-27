@@ -61,6 +61,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -280,7 +282,9 @@ private fun NavBar(vm: AppVM, backdrop: Backdrop?, modifier: Modifier) {
     val t = LocalTxt.current
     val cs = MaterialTheme.colorScheme
     val label = mapOf("today" to R.string.nav_today, "recurring" to R.string.nav_recurring, "history" to R.string.nav_history, "setup" to R.string.nav_setup)
-    val icon = mapOf("today" to AppIcons.Today, "recurring" to AppIcons.Recurring, "history" to AppIcons.History, "setup" to AppIcons.Setup)
+    // How many times each tab was picked: each bump plays that tab icon's little animation.
+    val plays = remember { mutableStateMapOf<String, Int>() }
+    fun pick(k: String) { plays[k] = (plays[k] ?: 0) + 1; vm.go(k) }
     val add = { vm.sheet = com.allowance.budget.Sheet.Add(if (vm.tab == "history") vm.openDay else null, "spend") }
     if (!LocalGlass.current) {
         // Material 3: a navigation bar with the add button as a floating action button above it.
@@ -291,8 +295,8 @@ private fun NavBar(vm: AppVM, backdrop: Backdrop?, modifier: Modifier) {
             NavigationBar {
                 TABS.filter { it != "add" }.forEach { k ->
                     NavigationBarItem(
-                        selected = vm.tab == k, onClick = { vm.go(k) },
-                        icon = { Icon(icon[k]!!, null) }, label = { Text(t.s(label[k]!!)) },
+                        selected = vm.tab == k, onClick = { pick(k) },
+                        icon = { TabIcon(k, plays[k] ?: 0, LocalContentColor.current, Modifier.size(24.dp)) }, label = { Text(t.s(label[k]!!)) },
                     )
                 }
             }
@@ -370,7 +374,7 @@ private fun NavBar(vm: AppVM, backdrop: Backdrop?, modifier: Modifier) {
                         dragging = false
                         scope.launch { lift.animateTo(1f, spring(dampingRatio = 0.5f, stiffness = 400f)) }
                         scope.launch { x.animateTo(target * cwPx, settle) }
-                        if (target != idx) vm.go(TABS[target])
+                        if (target != idx) pick(TABS[target])
                     }
                 }
                 Box(Modifier.fillMaxSize().then(drag)) {
@@ -404,10 +408,10 @@ private fun NavBar(vm: AppVM, backdrop: Backdrop?, modifier: Modifier) {
                                 // While the droplet is held, the tab under it lights up instead of the current one.
                                 val on = if (dragging) hover == i else vm.tab == k
                                 Column(
-                                    Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(26.dp)).clickable { vm.go(k) },
+                                    Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(26.dp)).clickable { pick(k) },
                                     horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
                                 ) {
-                                    Icon(icon[k]!!, null, tint = if (on) cs.primary else cs.onSurfaceVariant, modifier = Modifier.size(23.dp))
+                                    TabIcon(k, plays[k] ?: 0, if (on) cs.primary else cs.onSurfaceVariant)
                                     Text(t.s(label[k]!!), fontSize = 11.5.sp, fontWeight = if (on) FontWeight.Bold else FontWeight.SemiBold, color = if (on) cs.onSurface else cs.onSurfaceVariant, maxLines = 1)
                                 }
                             }

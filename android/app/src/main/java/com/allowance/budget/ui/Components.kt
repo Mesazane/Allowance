@@ -77,13 +77,8 @@ private fun lineIcon(name: String, width: Float = 2f, vararg paths: String): Ima
     }
     return b.build()
 }
-private fun circle(cx: Float, cy: Float, r: Float) = "M${cx - r},$cy a$r,$r 0 1,0 ${2 * r},0 a$r,$r 0 1,0 ${-2 * r},0"
 
 object AppIcons {
-    val Today = lineIcon("today", 2f, circle(12f, 12f, 8f), "M12 8v4l3 2")
-    val Recurring = lineIcon("recurring", 2f, "M4 12a8 8 0 0 1 14-5.3L20 9M20 4v5h-5M20 12a8 8 0 0 1-14 5.3L4 15M4 20v-5h5")
-    val History = lineIcon("history", 2f, "M6 5h12a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z", "M4 10h16M9 3v4M15 3v4")
-    val Setup = lineIcon("setup", 2f, "M4 7h10M18 7h2M4 17h4M12 17h8", circle(16f, 7f, 2f), circle(10f, 17f, 2f))
     val Plus = lineIcon("plus", 2.8f, "M12 5v14M5 12h14")
     val Bell = lineIcon("bell", 2f, "M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8", "M10.3 21a1.94 1.94 0 0 0 3.4 0")
     val Check = lineIcon("check", 3f, "M5 12.5l4.5 4.5L19 7.5")
