@@ -148,7 +148,7 @@ fun Appearance(vm: AppVM) {
             OptionList(
                 listOf(Triple(t.s(R.string.ap_material), null, null), Triple(t.s(R.string.ap_glass), t.s(R.string.ap_beta), null)),
                 if (vm.style == "glass") 1 else 0,
-            ) { vm.setStyle(if (it == 1) "glass" else "material") }
+            ) { vm.changeStyle(if (it == 1) "glass" else "material") }
             if (vm.style == "glass" && Build.VERSION.SDK_INT < 33) Muted(t.s(R.string.ap_glassOld), size = 12)
         }
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -157,7 +157,7 @@ fun Appearance(vm: AppVM) {
                 if (Build.VERSION.SDK_INT >= 31) add("dynamic" to Triple(t.s(R.string.ap_dynamic), null, t.s(R.string.ap_dynamicS)))
                 add("latte" to Triple(t.s(R.string.col_latte), null, t.s(R.string.ap_latteS)))
             }
-            OptionList(opts.map { it.second }, opts.indexOfFirst { it.first == vm.colors }.coerceAtLeast(0)) { vm.setColors(opts[it].first) }
+            OptionList(opts.map { it.second }, opts.indexOfFirst { it.first == vm.colors }.coerceAtLeast(0)) { vm.changeColors(opts[it].first) }
         }
         val tag = AppCompatDelegate.getApplicationLocales().toLanguageTags().split(",").firstOrNull()?.takeIf { it.isNotBlank() }
         Row(

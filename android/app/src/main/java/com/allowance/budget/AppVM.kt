@@ -99,8 +99,8 @@ class AppVM(app: Application) : AndroidViewModel(app) {
         quiet { it.copy(tab = t) }
     }
 
-    fun setStyle(v: String) { style = v; store.style = v }
-    fun setColors(v: String) { colors = v; store.colors = v }
+    fun changeStyle(v: String) { style = v; store.style = v }
+    fun changeColors(v: String) { colors = v; store.colors = v }
 
     fun addSpend(date: String, amount: Long, note: String) {
         val id = uid()
