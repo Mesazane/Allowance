@@ -53,6 +53,7 @@
     'ap.title': 'Tampilan', 'ap.style': 'Gaya aplikasi', 'ap.material': 'Material', 'ap.glass': 'Liquid Glass', 'ap.beta': 'Beta',
     'ap.color': 'Warna', 'ap.custom': 'Warna kustom', 'ap.lang': 'Bahasa', 'ap.system': 'Ikuti sistem',
     'col.latte': 'Latte', 'col.sage': 'Sage', 'col.ocean': 'Samudra', 'col.lavender': 'Lavender', 'col.rose': 'Mawar', 'col.matcha': 'Matcha',
+    'ap.theme': 'Tema', 'ap.auto': 'Otomatis', 'ap.autoS': 'Mengikuti HP', 'ap.light': 'Terang', 'ap.dark': 'Gelap',
 
     'add.kind': 'Apa yang mau ditambah?', 'add.spending': 'Pengeluaran', 'add.moneyIn': 'Uang masuk', 'add.titleSpend': 'Tambah pengeluaran',
     'add.what': 'Untuk apa?', 'add.whatPh': 'Nasi goreng, Gojek, kopi…', 'err.amount': 'Masukkan jumlah lebih dari nol',

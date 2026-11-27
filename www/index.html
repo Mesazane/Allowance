@@ -335,6 +335,7 @@ html.kb-open .sheet{padding-bottom:18px}
 .orow .ck{margin-left:auto;width:26px;height:26px;flex:none;border-radius:99px;display:flex;align-items:center;justify-content:center;background:var(--accent);color:var(--accent-ink);transform:scale(.4);opacity:0;transition:transform .25s cubic-bezier(.34,1.56,.64,1), opacity .2s}
 .orow .ck svg{width:15px;height:15px}
 .orow[aria-pressed="true"]{color:var(--accent-text)}
+.orow small{display:block;font-size:12.5px;font-weight:500;color:var(--muted)}
 .orow[aria-pressed="true"] .ck{opacity:1;transform:none}
 .swatches{display:flex;gap:12px;flex-wrap:wrap;padding:2px}
 .sw{width:38px;height:38px;border-radius:99px;border:0;padding:0;background:var(--c);position:relative;display:flex;align-items:center;justify-content:center;color:#fff;box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)}
@@ -380,11 +381,16 @@ html[data-style="glass"]{
   --gl-hi:rgba(255,255,255,.75); --gl-lo:rgba(255,255,255,.22); --gl-border:rgba(255,255,255,.38);
 }
 @media (prefers-color-scheme: dark){
-  html[data-style="glass"]{
+  html[data-style="glass"]:not([data-theme="light"]){
     --gl-tint:color-mix(in srgb, var(--surface) 46%, transparent);
     --gl-strong:color-mix(in srgb, var(--surface) 66%, transparent);
     --gl-hi:rgba(255,255,255,.28); --gl-lo:rgba(255,255,255,.07); --gl-border:rgba(255,255,255,.10);
   }
+}
+html[data-style="glass"][data-theme="dark"]{
+  --gl-tint:color-mix(in srgb, var(--surface) 46%, transparent);
+  --gl-strong:color-mix(in srgb, var(--surface) 66%, transparent);
+  --gl-hi:rgba(255,255,255,.28); --gl-lo:rgba(255,255,255,.07); --gl-border:rgba(255,255,255,.10);
 }
 html[data-style="glass"] body{background:var(--bg)}
 html[data-style="glass"] .bgfx{display:block;position:fixed;inset:-12%;z-index:-1;pointer-events:none;background:
@@ -687,7 +693,8 @@ const glassCapable = () => CSS.supports('backdrop-filter', 'blur(1px)') || CSS.s
 function loadPrefs(){
   let p = {};
   try { p = JSON.parse(localStorage.getItem(PKEY) || '{}') || {}; } catch (e){}
-  return { style: p.style === 'material' || p.style === 'glass' ? p.style : (glassCapable() ? 'glass' : 'material'), color: p.color || 'latte', lang: p.lang || 'system' };
+  return { style: p.style === 'material' || p.style === 'glass' ? p.style : (glassCapable() ? 'glass' : 'material'), color: p.color || 'latte', lang: p.lang || 'system',
+    theme: p.theme === 'light' || p.theme === 'dark' ? p.theme : 'system' };
 }
 function savePrefs(){ try { localStorage.setItem(PKEY, JSON.stringify(prefs)); } catch (e){} }
 let prefs = loadPrefs();
@@ -716,16 +723,24 @@ function applyPalette(){
   let st = document.getElementById('palette');
   if (!st){ st = document.createElement('style'); st.id = 'palette'; document.head.appendChild(st); }
   const metas = document.querySelectorAll('meta[name="theme-color"]');
+  // The phone's status bar colour: both entries the same when light or dark is forced.
+  const bars = (light, dark) => {
+    metas[0].content = prefs.theme === 'dark' ? dark : light;
+    metas[1].content = prefs.theme === 'light' ? light : dark;
+  };
   if (prefs.color === 'latte'){
     st.textContent = '';
-    metas[0].content = '#F6EFE7'; metas[1].content = '#1D1814';
+    bars('#F6EFE7', '#1D1814');
     return;
   }
   const h = colorHue(prefs.color), L = paletteVars(h, false), D = paletteVars(h, true);
   const block = o => Object.entries(o).map(([k, v]) => '--' + k + ':' + v).join(';');
-  // :root:root:root outranks the built-in dark-mode rule.
-  st.textContent = `:root:root:root{${block(L)}}@media (prefers-color-scheme: dark){:root:root:root{${block(D)}}}`;
-  metas[0].content = L.bg; metas[1].content = D.bg;
+  // :root:root:root outranks the built-in rules; dark applies with the phone in dark mode (unless light is
+  // forced) or when dark is forced.
+  st.textContent = `:root:root:root{${block(L)}}`
+    + `@media (prefers-color-scheme: dark){:root:root:root:not([data-theme="light"]){${block(D)}}}`
+    + `:root:root:root[data-theme="dark"]{${block(D)}}`;
+  bars(L.bg, D.bg);
 }
 function applyStaticText(){
   root.lang = LANG;
@@ -734,6 +749,8 @@ function applyStaticText(){
 }
 function applyAppearance(){
   root.dataset.style = prefs.style;
+  // Light, dark, or (no attribute) whatever the phone uses. The CSS reads data-theme.
+  if (prefs.theme === 'system') delete root.dataset.theme; else root.dataset.theme = prefs.theme;
   applyPalette();
   LANG = pickLang(prefs.lang);
   applyStaticText();
@@ -748,6 +765,11 @@ function appearanceHtml(){
       <div class="optlist" role="radiogroup" aria-label="${t('ap.style')}">
         <button type="button" class="orow" role="radio" data-act="set-style" data-v="material" aria-pressed="${prefs.style === 'material'}" aria-checked="${prefs.style === 'material'}">${t('ap.material')}<span class="ck">${CHECK}</span></button>
         <button type="button" class="orow" role="radio" data-act="set-style" data-v="glass" aria-pressed="${prefs.style === 'glass'}" aria-checked="${prefs.style === 'glass'}">${t('ap.glass')} <span class="pill">${t('ap.beta')}</span><span class="ck">${CHECK}</span></button>
+      </div></div>
+    <div class="ap-sec"><div class="label">${t('ap.theme')}</div>
+      <div class="optlist" role="radiogroup" aria-label="${t('ap.theme')}">
+        ${[['system', t('ap.auto'), t('ap.autoS')], ['light', t('ap.light'), ''], ['dark', t('ap.dark'), '']].map(([v, name, sub]) =>
+          `<button type="button" class="orow" role="radio" data-act="set-theme" data-v="${v}" aria-pressed="${prefs.theme === v}" aria-checked="${prefs.theme === v}"><span>${name}${sub ? `<small>${sub}</small>` : ''}</span><span class="ck">${CHECK}</span></button>`).join('')}
       </div></div>
     <div class="ap-sec"><div class="label">${t('ap.color')}</div>
       <div class="swatches">${sw}<span class="sw custom" style="${custom ? '--c:' + hsl(colorHue(prefs.color), 31, 55) : ''}" aria-pressed="${custom}" title="${t('ap.custom')}">${CHECK}<input type="color" id="customColor" value="${custom ? prefs.color : '#b08968'}" aria-label="${t('ap.custom')}"></span></div></div>
@@ -1843,6 +1865,7 @@ document.addEventListener('click', async e => {
     case 'close-panel': closePanel(); break;
     case 'set-style': if (prefs.style !== b.dataset.v){ indAt = null; setPref('style', b.dataset.v); } break;
     case 'set-color': setPref('color', b.dataset.v); break;
+    case 'set-theme': setPref('theme', b.dataset.v); break;
     case 'pick-lang': openLangPicker(); break;
     case 'lang-choose': closeDlg(); setPref('lang', b.dataset.v); break;
     case 'dlg-close': closeDlg(); break;

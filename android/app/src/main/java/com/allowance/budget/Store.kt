@@ -2,6 +2,7 @@ package com.allowance.budget
 
 import android.content.Context
 import android.os.Build
+import androidx.appcompat.app.AppCompatDelegate
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -35,8 +36,20 @@ class Store(ctx: Context) {
         get() = sp.getString("style", null) ?: if (Build.VERSION.SDK_INT >= 31) "glass" else "material"
         set(v) { sp.edit().putString("style", v).apply() }
 
+    /** "system" (follow the phone), "light" or "dark". */
+    var theme: String
+        get() = sp.getString("theme", null) ?: "system"
+        set(v) { sp.edit().putString("theme", v).apply() }
+
     /** "dynamic" (wallpaper colours, Android 12+) or "latte". */
     var colors: String
         get() = sp.getString("colors", null) ?: if (Build.VERSION.SDK_INT >= 31) "dynamic" else "latte"
         set(v) { sp.edit().putString("colors", v).apply() }
+}
+
+/** The AppCompat night mode for a theme setting. */
+fun nightMode(theme: String) = when (theme) {
+    "light" -> AppCompatDelegate.MODE_NIGHT_NO
+    "dark" -> AppCompatDelegate.MODE_NIGHT_YES
+    else -> AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM
 }

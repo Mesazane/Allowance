@@ -65,6 +65,7 @@ class AppVM(app: Application) : AndroidViewModel(app) {
     var ob by mutableStateOf<Ob?>(null)
     var style by mutableStateOf(store.style); private set
     var colors by mutableStateOf(store.colors); private set
+    var theme by mutableStateOf(store.theme); private set
     /** Bumped to replay the ring's entrance (new tab, restored data...). */
     var spinKey by mutableIntStateOf(0)
     var newId by mutableStateOf<String?>(null)
@@ -99,6 +100,12 @@ class AppVM(app: Application) : AndroidViewModel(app) {
 
     fun changeStyle(v: String) { style = v; store.style = v }
     fun changeColors(v: String) { colors = v; store.colors = v }
+
+    /** Light, dark or follow the phone. Android redraws the screen in the new mode (the data stays put). */
+    fun changeTheme(v: String) {
+        theme = v; store.theme = v
+        androidx.appcompat.app.AppCompatDelegate.setDefaultNightMode(nightMode(v))
+    }
 
     fun addSpend(date: String, amount: Long, note: String) {
         val id = uid()

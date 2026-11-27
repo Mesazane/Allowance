@@ -136,6 +136,11 @@
     <string name="col_lavender">Lavender</string>
     <string name="col_rose">Mawar</string>
     <string name="col_matcha">Matcha</string>
+    <string name="ap_theme">Tema</string>
+    <string name="ap_auto">Otomatis</string>
+    <string name="ap_autoS">Mengikuti HP</string>
+    <string name="ap_light">Terang</string>
+    <string name="ap_dark">Gelap</string>
     <string name="add_kind">Apa yang mau ditambah?</string>
     <string name="add_spending">Pengeluaran</string>
     <string name="add_moneyIn">Uang masuk</string>

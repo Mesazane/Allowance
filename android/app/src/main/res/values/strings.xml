@@ -137,6 +137,11 @@
     <string name="col_lavender">Lavender</string>
     <string name="col_rose">Rose</string>
     <string name="col_matcha">Matcha</string>
+    <string name="ap_theme">Theme</string>
+    <string name="ap_auto">Automatic</string>
+    <string name="ap_autoS">Follows your phone</string>
+    <string name="ap_light">Light</string>
+    <string name="ap_dark">Dark</string>
     <string name="add_kind">What are you adding?</string>
     <string name="add_spending">Spending</string>
     <string name="add_moneyIn">Money in</string>

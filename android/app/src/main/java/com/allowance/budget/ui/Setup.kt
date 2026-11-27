@@ -151,6 +151,18 @@ fun Appearance(vm: AppVM) {
             if (vm.style == "glass" && Build.VERSION.SDK_INT < 33) Muted(t.s(R.string.ap_glassOld), size = 12)
         }
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Label(t.s(R.string.ap_theme))
+            val themes = listOf("system", "light", "dark")
+            OptionList(
+                listOf(
+                    Triple(t.s(R.string.ap_auto), null, t.s(R.string.ap_autoS)),
+                    Triple(t.s(R.string.ap_light), null, null),
+                    Triple(t.s(R.string.ap_dark), null, null),
+                ),
+                themes.indexOf(vm.theme).coerceAtLeast(0),
+            ) { vm.changeTheme(themes[it]) }
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Label(t.s(R.string.ap_colors))
             val opts = buildList {
                 if (Build.VERSION.SDK_INT >= 31) add("dynamic" to Triple(t.s(R.string.ap_dynamic), null, t.s(R.string.ap_dynamicS)))

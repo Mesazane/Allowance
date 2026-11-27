@@ -55,6 +55,7 @@
     'ap.title': 'Appearance', 'ap.style': 'App style', 'ap.material': 'Material', 'ap.glass': 'Liquid Glass', 'ap.beta': 'Beta',
     'ap.color': 'Color', 'ap.custom': 'Custom color', 'ap.lang': 'Language', 'ap.system': 'System default',
     'col.latte': 'Latte', 'col.sage': 'Sage', 'col.ocean': 'Ocean', 'col.lavender': 'Lavender', 'col.rose': 'Rose', 'col.matcha': 'Matcha',
+    'ap.theme': 'Theme', 'ap.auto': 'Automatic', 'ap.autoS': 'Follows your phone', 'ap.light': 'Light', 'ap.dark': 'Dark',
 
     'add.kind': 'What are you adding?', 'add.spending': 'Spending', 'add.moneyIn': 'Money in', 'add.titleSpend': 'Add spending',
     'add.what': 'What was it?', 'add.whatPh': 'Nasi goreng, Gojek, coffee…', 'err.amount': 'Enter an amount above zero',
