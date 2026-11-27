@@ -51,7 +51,8 @@ It asks for a password, saves the key to `%USERPROFILE%\.allowance\allowance-rel
 Elsewhere:
 
 ```bash
-keytool -genkeypair -keystore allowance-release.jks -storetype PKCS12 -alias allowance \n  -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Allowance"
+keytool -genkeypair -keystore allowance-release.jks -storetype PKCS12 -alias allowance \
+  -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Allowance"
 base64 -w0 allowance-release.jks        # macOS: base64 -i allowance-release.jks
 ```
 
