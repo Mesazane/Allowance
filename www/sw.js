@@ -1,7 +1,7 @@
 // Offline support for the installed web app (GitHub Pages).
 // Bump VERSION whenever you change files in www/ so phones pick up the update.
 // New language files go in SHELL too, so they work offline.
-const VERSION = 'allowance-v2';
+const VERSION = 'allowance-v3';
 const SHELL = [
   './',
   './index.html',
