@@ -121,7 +121,7 @@
     'un.again': 'Changed your mind? This undo shows up in the list too, so you can undo it.', 'cp.undid': 'Undid: {x}', 'toast.back': 'Back to before: {x}',
 
     // Used by the Android app only
-    'ap.colors': 'Colors', 'ap.dynamic': 'Wallpaper colors', 'ap.dynamicS': 'Follows your Android theme', 'ap.latteS': 'The original Allowance palette',
+    'ap.colors': 'Colors', 'ap.dynamic': 'Adaptive colors', 'ap.dynamicS': 'Follows your device\'s color theme', 'ap.latteS': 'The original Allowance palette',
     'ap.glassOld': 'Full Liquid Glass needs Android 13 or newer. This phone gets a frosted look instead.',
     'data.introApp': 'Everything stays in this app on this phone. Nothing is sent anywhere, so keep a backup in your notes now and then.',
     'ord.st': '{n}st', 'ord.nd': '{n}nd', 'ord.rd': '{n}rd', 'ord.th': '{n}th'

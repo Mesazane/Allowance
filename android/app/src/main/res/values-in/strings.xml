@@ -294,8 +294,8 @@
     <string name="cp_undid">Mengurungkan: {x}</string>
     <string name="toast_back">Kembali ke sebelum: {x}</string>
     <string name="ap_colors">Warna</string>
-    <string name="ap_dynamic">Warna wallpaper</string>
-    <string name="ap_dynamicS">Mengikuti tema Android</string>
+    <string name="ap_dynamic">Warna adaptif</string>
+    <string name="ap_dynamicS">Mengikuti tema warna perangkat</string>
     <string name="ap_latteS">Palet asli Allowance</string>
     <string name="ap_glassOld">Liquid Glass penuh butuh Android 13 atau lebih baru. HP ini memakai tampilan buram sebagai gantinya.</string>
     <string name="data_introApp">Semuanya tersimpan di aplikasi ini di HP ini. Tidak ada yang dikirim ke mana pun, jadi simpan cadangan di catatanmu sesekali.</string>

@@ -238,7 +238,7 @@ private fun ColorPicker(vm: AppVM) {
     }
     Muted(
         when {
-            current == "dynamic" -> t.s(R.string.ap_dynamic) + " · " + t.s(R.string.ap_dynamicS)
+            current == "dynamic" -> t.s(R.string.ap_dynamic) + " - " + t.s(R.string.ap_dynamicS)
             current == "latte" -> t.s(R.string.col_latte) + " · " + t.s(R.string.ap_latteS)
             custom -> t.s(R.string.ap_custom)
             else -> COLOR_NAMES[current]?.let { t.s(it) } ?: ""

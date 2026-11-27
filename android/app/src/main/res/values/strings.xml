@@ -295,8 +295,8 @@
     <string name="cp_undid">Undid: {x}</string>
     <string name="toast_back">Back to before: {x}</string>
     <string name="ap_colors">Colors</string>
-    <string name="ap_dynamic">Wallpaper colors</string>
-    <string name="ap_dynamicS">Follows your Android theme</string>
+    <string name="ap_dynamic">Adaptive colors</string>
+    <string name="ap_dynamicS">Follows your device\'s color theme</string>
     <string name="ap_latteS">The original Allowance palette</string>
     <string name="ap_glassOld">Full Liquid Glass needs Android 13 or newer. This phone gets a frosted look instead.</string>
     <string name="data_introApp">Everything stays in this app on this phone. Nothing is sent anywhere, so keep a backup in your notes now and then.</string>
