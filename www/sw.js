@@ -1,10 +1,13 @@
 // Offline support for the installed web app (GitHub Pages).
 // Bump VERSION whenever you change files in www/ so phones pick up the update.
-const VERSION = 'jatah-v4';
+// New language files go in SHELL too, so they work offline.
+const VERSION = 'allowance-v1';
 const SHELL = [
   './',
   './index.html',
   './manifest.webmanifest',
+  './locales/en.js',
+  './locales/id.js',
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/maskable-512.png',

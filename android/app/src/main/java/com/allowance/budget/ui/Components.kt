@@ -1,0 +1,324 @@
+package com.allowance.budget.ui
+
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.addPathNodes
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.allowance.budget.KeypadTarget
+import com.allowance.budget.MoneyInput
+import com.allowance.budget.digits
+import kotlinx.coroutines.delay
+
+// ---------- icons (the same line icons as the web version) ----------
+
+private fun lineIcon(name: String, width: Float = 2f, vararg paths: String): ImageVector {
+    val b = ImageVector.Builder(name, 24.dp, 24.dp, 24f, 24f)
+    for (p in paths) {
+        b.addPath(
+            pathData = addPathNodes(p), fill = null, stroke = SolidColor(Color.Black), strokeLineWidth = width,
+            strokeLineCap = StrokeCap.Round, strokeLineJoin = StrokeJoin.Round,
+        )
+    }
+    return b.build()
+}
+private fun circle(cx: Float, cy: Float, r: Float) = "M${cx - r},$cy a$r,$r 0 1,0 ${2 * r},0 a$r,$r 0 1,0 ${-2 * r},0"
+
+object AppIcons {
+    val Today = lineIcon("today", 2f, circle(12f, 12f, 8f), "M12 8v4l3 2")
+    val Recurring = lineIcon("recurring", 2f, "M4 12a8 8 0 0 1 14-5.3L20 9M20 4v5h-5M20 12a8 8 0 0 1-14 5.3L4 15M4 20v-5h5")
+    val History = lineIcon("history", 2f, "M6 5h12a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z", "M4 10h16M9 3v4M15 3v4")
+    val Setup = lineIcon("setup", 2f, "M4 7h10M18 7h2M4 17h4M12 17h8", circle(16f, 7f, 2f), circle(10f, 17f, 2f))
+    val Plus = lineIcon("plus", 2.8f, "M12 5v14M5 12h14")
+    val Bell = lineIcon("bell", 2f, "M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8", "M10.3 21a1.94 1.94 0 0 0 3.4 0")
+    val Check = lineIcon("check", 3f, "M5 12.5l4.5 4.5L19 7.5")
+    val Close = lineIcon("close", 2f, "M6 6l12 12M18 6L6 18")
+    val Edit = lineIcon("edit", 2f, "M4 20h4L19 9l-4-4L4 16v4z", "M13.5 6.5l4 4")
+    val Left = lineIcon("left", 2.2f, "M15 5l-7 7 7 7")
+    val Right = lineIcon("right", 2.2f, "M9 5l7 7-7 7")
+    val Del = lineIcon("del", 2f, "M21 5H9l-6 7 6 7h12a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1z", "M17 9l-6 6M11 9l6 6")
+}
+
+// ---------- surfaces ----------
+
+/** A card: glass over the background in the Liquid Glass style, a Material surface otherwise. */
+@Composable
+fun AppCard(modifier: Modifier = Modifier, padding: Dp = 16.dp, content: @Composable ColumnScope.() -> Unit) {
+    val glass = LocalGlass.current
+    val cs = MaterialTheme.colorScheme
+    GlassBox(
+        backdrop = LocalCardBackdrop.current, radius = if (glass) 24.dp else 20.dp,
+        tint = cs.surfaceContainerLow.copy(alpha = if (LocalDark.current) 0.50f else 0.55f),
+        solid = cs.surfaceContainerLow, modifier = modifier.fillMaxWidth(), blur = 18.dp, refraction = 10.dp,
+    ) {
+        Column(Modifier.padding(padding), content = content)
+    }
+}
+
+@Composable
+fun CardTitle(text: String, modifier: Modifier = Modifier) =
+    Text(text, style = MaterialTheme.typography.titleMedium, modifier = modifier.padding(bottom = 8.dp))
+
+@Composable
+fun Label(text: String, modifier: Modifier = Modifier) =
+    Text(text.uppercase(), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = modifier)
+
+@Composable
+fun Muted(text: String, modifier: Modifier = Modifier, size: Int = 13, align: TextAlign? = null, color: Color = MaterialTheme.colorScheme.onSurfaceVariant) =
+    Text(text, fontSize = size.sp, lineHeight = (size * 1.4).sp, color = color, modifier = modifier, textAlign = align)
+
+/** A label / value row, as in the web's .row. */
+@Composable
+fun KV(k: String, v: String, vColor: Color = Color.Unspecified, total: Boolean = false, sub: String? = null, divider: Boolean = true) {
+    val cs = MaterialTheme.colorScheme
+    if (total) HorizontalDivider(color = cs.onSurface, thickness = 1.dp, modifier = Modifier.padding(top = 4.dp))
+    Row(Modifier.fillMaxWidth().padding(vertical = 9.dp), verticalAlignment = Alignment.Top) {
+        Column(Modifier.weight(1f)) {
+            Text(k, color = if (total) cs.onSurface else cs.onSurfaceVariant, fontWeight = if (total) FontWeight.SemiBold else FontWeight.Normal, fontSize = 15.sp)
+            if (sub != null) Muted(sub, size = 12)
+        }
+        Spacer(Modifier.width(12.dp))
+        Text(v, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, color = vColor, textAlign = TextAlign.End)
+    }
+    if (divider && !total) HorizontalDivider(color = cs.outlineVariant.copy(alpha = 0.7f))
+}
+
+@Composable
+fun Pill(text: String, bg: Color, fg: Color) {
+    Text(
+        text, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = fg,
+        modifier = Modifier.clip(RoundedCornerShape(99.dp)).background(bg).padding(horizontal = 9.dp, vertical = 3.dp),
+    )
+}
+
+// ---------- buttons ----------
+
+@Composable
+fun PrimaryButton(text: String, modifier: Modifier = Modifier, color: Color = MaterialTheme.colorScheme.primary, onClick: () -> Unit) {
+    Button(
+        onClick = onClick, modifier = modifier.height(50.dp), shape = RoundedCornerShape(16.dp),
+        colors = ButtonDefaults.buttonColors(containerColor = color, contentColor = if (color == MaterialTheme.colorScheme.primary) MaterialTheme.colorScheme.onPrimary else Color.White),
+    ) { Text(text, fontWeight = FontWeight.Bold, fontSize = 15.sp) }
+}
+
+@Composable
+fun GhostButton(text: String, modifier: Modifier = Modifier, small: Boolean = false, color: Color = MaterialTheme.colorScheme.primary, onClick: () -> Unit) {
+    val glass = LocalGlass.current
+    OutlinedButton(
+        onClick = onClick, modifier = modifier.height(if (small) 38.dp else 50.dp), shape = RoundedCornerShape(if (small) 12.dp else 16.dp),
+        border = BorderStroke(1.dp, if (glass) Color.White.copy(alpha = if (LocalDark.current) 0.14f else 0.5f) else MaterialTheme.colorScheme.outlineVariant),
+        colors = ButtonDefaults.outlinedButtonColors(
+            containerColor = if (glass) MaterialTheme.colorScheme.surface.copy(alpha = 0.35f) else Color.Transparent, contentColor = color,
+        ),
+        contentPadding = if (small) androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp) else ButtonDefaults.ContentPadding,
+    ) { Text(text, fontWeight = FontWeight.Bold, fontSize = if (small) 13.5.sp else 15.sp) }
+}
+
+@Composable
+fun TwoButtons(left: String, right: String, onLeft: () -> Unit, rightColor: Color = MaterialTheme.colorScheme.primary, onRight: () -> Unit) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        GhostButton(left, Modifier.weight(1f), onClick = onLeft)
+        PrimaryButton(right, Modifier.weight(1f), color = rightColor, onClick = onRight)
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun Chips(content: @Composable RowScope.() -> Unit) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(0.dp)) { content() }
+}
+
+@Composable
+fun Chip(text: String, selected: Boolean = false, onClick: () -> Unit) {
+    val glass = LocalGlass.current
+    val cs = MaterialTheme.colorScheme
+    FilterChip(
+        selected = selected, onClick = onClick, label = { Text(text, fontWeight = FontWeight.SemiBold) },
+        shape = RoundedCornerShape(99.dp),
+        colors = FilterChipDefaults.filterChipColors(
+            containerColor = if (glass) cs.surface.copy(alpha = 0.35f) else Color.Transparent,
+            selectedContainerColor = cs.primary, selectedLabelColor = cs.onPrimary,
+        ),
+    )
+}
+
+/** A choice with a title and a line of explanation; highlighted when picked. */
+@Composable
+fun OptionCard(title: String, sub: String, selected: Boolean, onClick: () -> Unit) {
+    val cs = MaterialTheme.colorScheme
+    val border by animateColorAsState(if (selected) cs.primary else cs.outlineVariant, label = "opt")
+    val bg = if (selected) cs.primaryContainer.copy(alpha = if (LocalGlass.current) 0.7f else 1f) else if (LocalGlass.current) cs.surface.copy(alpha = 0.35f) else cs.surfaceContainerLow
+    Column(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(bg).border(1.5.dp, border, RoundedCornerShape(16.dp))
+            .clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 14.dp),
+    ) {
+        Text(title, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+        Muted(sub)
+    }
+}
+
+/** The list-of-options card from the Appearance section: the picked row is tinted with a check at the end. */
+@Composable
+fun OptionList(options: List<Triple<String, String?, String?>>, selected: Int, onPick: (Int) -> Unit) {
+    val cs = MaterialTheme.colorScheme
+    val glass = LocalGlass.current
+    Column(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp))
+            .background(if (glass) cs.surface.copy(alpha = 0.35f) else cs.surfaceContainerHigh),
+    ) {
+        options.forEachIndexed { i, (title, badge, sub) ->
+            if (i > 0) HorizontalDivider(color = cs.outlineVariant.copy(alpha = 0.6f))
+            val on = i == selected
+            val s by animateFloatAsState(if (on) 1f else 0.4f, spring(dampingRatio = 0.5f), label = "ck")
+            Row(Modifier.fillMaxWidth().clickable { onPick(i) }.padding(horizontal = 18.dp, vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(title, fontSize = 17.sp, fontWeight = FontWeight.Medium, color = if (on) cs.primary else cs.onSurface)
+                        if (badge != null) { Spacer(Modifier.width(10.dp)); Pill(badge, cs.primaryContainer, cs.onPrimaryContainer) }
+                    }
+                    if (sub != null) Muted(sub)
+                }
+                Box(
+                    Modifier.size(28.dp).scale(s).clip(CircleShape).background(if (on) cs.primary else Color.Transparent),
+                    contentAlignment = Alignment.Center,
+                ) { if (on) Icon(AppIcons.Check, null, tint = cs.onPrimary, modifier = Modifier.size(16.dp)) }
+            }
+        }
+    }
+}
+
+// ---------- inputs ----------
+
+/** A money field filled in by the app's keypad (the phone keyboard never opens for amounts). */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+fun MoneyField(label: String, input: MoneyInput, hint: String? = null, modifier: Modifier = Modifier) {
+    val vm = LocalVM.current
+    val cs = MaterialTheme.colorScheme
+    val focus = LocalFocusManager.current
+    val active = vm.keypad?.input === input
+    val bring = remember { BringIntoViewRequester() }
+    LaunchedEffect(active) { if (active) { delay(320); bring.bringIntoView() } }
+    val glass = LocalGlass.current
+    Column(modifier.fillMaxWidth().bringIntoViewRequester(bring), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(label, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+        val shape = RoundedCornerShape(14.dp)
+        Row(
+            Modifier.fillMaxWidth().clip(shape)
+                .background(if (glass) cs.surface.copy(alpha = 0.4f) else cs.surfaceContainerHighest.copy(alpha = 0.6f))
+                .border(if (active) 2.dp else 1.dp, if (active) cs.primary else cs.outlineVariant, shape)
+                .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {
+                    focus.clearFocus(); vm.keypad = KeypadTarget(input, label)
+                }
+                .padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text("Rp", fontSize = 19.sp, fontWeight = FontWeight.SemiBold, color = cs.onSurfaceVariant)
+            Spacer(Modifier.width(10.dp))
+            val d = digits(input.value)
+            Text(d.ifEmpty { "0" }, fontSize = 27.sp, fontWeight = FontWeight.SemiBold, color = if (d.isEmpty()) cs.onSurfaceVariant.copy(alpha = 0.6f) else cs.onSurface)
+        }
+        val err = input.error
+        if (err != null) Muted(err, color = LocalStateColors.current.debt.ink)
+        else if (!hint.isNullOrEmpty()) Muted(hint)
+    }
+}
+
+@Composable
+fun TextInput(label: String, value: String, onChange: (String) -> Unit, placeholder: String = "", modifier: Modifier = Modifier, number: Boolean = false, singleLine: Boolean = true, minLines: Int = 1, mono: Boolean = false) {
+    val vm = LocalVM.current
+    val glass = LocalGlass.current
+    val cs = MaterialTheme.colorScheme
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        if (label.isNotEmpty()) Text(label, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+        OutlinedTextField(
+            value = value, onValueChange = onChange, singleLine = singleLine, minLines = minLines,
+            placeholder = { Text(placeholder, color = cs.onSurfaceVariant.copy(alpha = 0.7f)) },
+            shape = RoundedCornerShape(14.dp),
+            textStyle = if (mono) TextStyle(fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace, fontSize = 12.sp) else TextStyle(fontSize = 16.sp),
+            keyboardOptions = if (number) KeyboardOptions(keyboardType = KeyboardType.Number) else KeyboardOptions.Default,
+            colors = OutlinedTextFieldDefaults.colors(
+                unfocusedContainerColor = if (glass) cs.surface.copy(alpha = 0.4f) else cs.surfaceContainerHighest.copy(alpha = 0.6f),
+                focusedContainerColor = if (glass) cs.surface.copy(alpha = 0.55f) else cs.surfaceContainerHighest.copy(alpha = 0.6f),
+                unfocusedBorderColor = cs.outlineVariant,
+            ),
+            modifier = Modifier.fillMaxWidth().onFocusChanged { if (it.isFocused) vm.keypad = null },
+        )
+    }
+}
+
+/** A tappable field that shows a value and opens something (a date picker, a dialog) when tapped. */
+@Composable
+fun PickField(label: String, value: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    val cs = MaterialTheme.colorScheme
+    val glass = LocalGlass.current
+    val shape = RoundedCornerShape(14.dp)
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(label, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+        Box(
+            Modifier.fillMaxWidth().clip(shape)
+                .background(if (glass) cs.surface.copy(alpha = 0.4f) else cs.surfaceContainerHighest.copy(alpha = 0.6f))
+                .border(1.dp, cs.outlineVariant, shape).clickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 15.dp),
+        ) { Text(value, fontSize = 16.sp) }
+    }
+}
+
+@Composable
+fun Gap(h: Dp) = Spacer(Modifier.height(h))

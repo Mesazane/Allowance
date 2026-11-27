@@ -1,6 +1,8 @@
-# Jatah.
+# Allowance.
 
 A budget tracker with just what you need, nothing more, nothing less. No accounts, no bank links, and your data never leaves your phone.
+
+A fork of [d4nzk/jatah](https://github.com/d4nzk/jatah), with a native Android app, a Liquid Glass look, colour themes and English / Bahasa Indonesia. It installs next to Jatah (its own app id, `com.allowance.budget`), so you can compare the two. The screenshots below are from Jatah; the layout is the same.
 
 <p align="center">
   <img src="docs/screenshots/today-safe.png" width="200" alt="Today screen with money left for today, marked Safe">
@@ -39,27 +41,48 @@ The thin inner ring shows how much of the month's budget is left. The thick oute
 
 ## Get it
 
-**Android**: download `jatah.apk` from the [latest release](https://github.com/d4nzk/jatah/releases/latest) on your phone and open it. Android will ask you to allow installing apps from your browser the first time. New versions install over the old one and keep your data.
+**Android**: download `allowance.apk` from the [latest release](https://github.com/Mesazane/Allowance/releases/latest) on your phone and open it. Android will ask you to allow installing apps from your browser the first time. New versions install over the old one and keep your data.
 
-**iPhone, or any phone**: open **[d4nzk.github.io/jatah](https://d4nzk.github.io/jatah/)**.
+**iPhone, or any phone**: open **[mesazane.github.io/Allowance](https://mesazane.github.io/Allowance/)**.
 - iPhone: in Safari, tap *Share* → *Add to Home Screen*.
 - Android: in Chrome, tap *⋮* → *Install app*.
 
 It gets its own icon, opens full screen and works offline.
 
+## Make it yours
+
+*Setup → Appearance* (also a step in the first-time setup):
+
+- **App style**: *Material* or *Liquid Glass*. Liquid Glass turns the tab bar into a floating glass capsule and makes cards, sheets, the keypad, dialogs and notifications translucent glass over a soft colour field. Where it can, the glass also bends what's behind its edges like a lens:
+  - Android app: full effect on Android 13+ (refraction, colour fringes, rim light, blur), blur only on Android 12, a frosted tint on older phones.
+  - Web: refraction in Chrome and other Chromium browsers, frosted blur in Safari and Firefox.
+- **Colors**: the Android app follows your wallpaper (Material You, Android 12+) or uses the original Latte palette. The web version has six colour themes plus a custom colour picker.
+- **Language**: English or Bahasa Indonesia, or follow the phone.
+
 ## Your data
 
 - Everything is stored on your phone only. There's no server, no account, no analytics, and nothing is sent anywhere.
 - Because of that, nobody can recover your data for you. Use **Setup → Copy backup** now and then and keep the text somewhere safe. **Restore backup** brings it back on any phone.
-- The Android app and the web version keep separate data. Use backup and restore to move between them.
+- The Android app and the web version keep separate data. Backups work in both directions, so use backup and restore to move between them (a Jatah backup restores here too).
 
 ## Built with
 
-Plain HTML, CSS and JavaScript in a single file (`www/index.html`), with no framework and no build step. [Capacitor](https://capacitorjs.com/) wraps it into the Android app, and GitHub Actions builds the APK and publishes the web version.
+- **Android** (`android/`): Kotlin and Jetpack Compose with Material 3, no WebView. The Liquid Glass effect is an AGSL shader drawn over a recording of what's behind each glass piece (`ui/Glass.kt`), following the technique of [QWEA0/Liquid-Glass-Android](https://github.com/QWEA0/Liquid-Glass-Android).
+- **Web** (`www/`): plain HTML, CSS and JavaScript in a single file (`www/index.html`), with no framework and no build step. Liquid Glass there is CSS `backdrop-filter` plus an SVG displacement filter.
+- GitHub Actions builds the APK and publishes the web version.
+
+## Languages
+
+All text lives in `www/locales/<language>.js`, shared by both apps. To add a language:
+
+1. Copy `www/locales/en.js` to `www/locales/<code>.js` and translate the values (keep the `{placeholders}`).
+2. Web: add a `<script src="locales/<code>.js">` line in `www/index.html` and the file to `SHELL` in `www/sw.js`.
+3. Android: run `python scripts/locales_to_android.py`. It writes `android/app/src/main/res/values-<code>/strings.xml`, and the language shows up in the picker on the next build.
 
 ## Running it yourself
 
-Open `www/index.html` in a browser, and that's it.
+- Web: open `www/index.html` through any local web server (for example `python -m http.server --directory www`).
+- Android: open the `android/` folder in Android Studio and press Run.
 
 If you fork this and want your own APK, you'll need your own signing key. See [docs/RELEASING.md](docs/RELEASING.md).
 

@@ -1,0 +1,529 @@
+package com.allowance.budget.ui
+
+import androidx.activity.compose.BackHandler
+import androidx.appcompat.app.AppCompatDelegate
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.keyframes
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.core.os.LocaleListCompat
+import com.allowance.budget.AppVM
+import com.allowance.budget.BuildConfig
+import com.allowance.budget.R
+import com.allowance.budget.Txt
+import com.allowance.budget.daysIn
+import com.allowance.budget.dayOf
+import kotlinx.coroutines.delay
+import java.time.LocalDate
+import java.util.Locale
+
+val LocalVM = staticCompositionLocalOf<AppVM> { error("No AppVM") }
+val LocalTxt = staticCompositionLocalOf<Txt> { error("No Txt") }
+/** Extra room at the bottom of scrolling content while the keypad is up. */
+val LocalKeypadPad = staticCompositionLocalOf { 0.dp }
+
+@Composable
+fun AllowanceApp(vm: AppVM) {
+    val ctx = LocalContext.current
+    val config = LocalConfiguration.current
+    val txt = remember(config) { Txt(ctx) }
+    vm.txt = txt
+    AllowanceTheme(vm.colors) {
+        val glass = vm.style == "glass"
+        val bg = rememberBackdrop()
+        val nav = rememberBackdrop()
+        val sheet = rememberBackdrop()
+        val top = rememberBackdrop()
+        val layers = if (glass) Layers(bg, nav, sheet, top) else Layers(null, null, null, null)
+        CompositionLocalProvider(
+            LocalVM provides vm, LocalTxt provides txt, LocalGlass provides glass, LocalLayers provides layers,
+            LocalKeypadPad provides if (vm.keypad != null) 330.dp else 0.dp,
+        ) { Root(vm, layers) }
+    }
+}
+
+@Composable
+private fun Root(vm: AppVM, L: Layers) {
+    // Each level is a backdrop source holding everything below it; glass on a level samples the one beneath.
+    Box(Modifier.fillMaxSize()) {
+        Box(Modifier.fillMaxSize().backdropSource(L.top)) {
+            Box(Modifier.fillMaxSize().backdropSource(L.sheet)) {
+                Box(Modifier.fillMaxSize().backdropSource(L.nav)) {
+                    Background(Modifier.fillMaxSize().backdropSource(L.bg))
+                    CompositionLocalProvider(LocalCardBackdrop provides L.bg) {
+                        val o = vm.ob
+                        if (o != null) Onboarding(vm, o) else MainScreens(vm)
+                    }
+                }
+                if (vm.ob == null) NavBar(vm, L.nav, Modifier.align(Alignment.BottomCenter))
+            }
+            CompositionLocalProvider(LocalCardBackdrop provides null) {
+                NotePanel(vm, L.sheet)
+                SheetHost(vm, L.sheet)
+                LangDialog(vm, L.sheet)
+            }
+        }
+        CompositionLocalProvider(LocalCardBackdrop provides null) {
+            ToastHost(vm, L.top, Modifier.align(Alignment.BottomCenter))
+            Keypad(vm, L.top, Modifier.align(Alignment.BottomCenter))
+        }
+    }
+    // Back: the topmost thing closes first (later handlers win).
+    BackHandler(enabled = vm.ob == null && vm.tab != "today") { vm.go("today") }
+    BackHandler(enabled = (vm.ob?.i ?: 0) > 0) { vm.obBack() }
+    BackHandler(enabled = vm.sheet != null) { vm.sheet = null; vm.keypad = null }
+    BackHandler(enabled = vm.panelOpen) { vm.panelOpen = false }
+    BackHandler(enabled = vm.langPicker) { vm.langPicker = false }
+    BackHandler(enabled = vm.keypad != null) { vm.keypad = null }
+}
+
+/** Plain surface in Material; a soft field of colour for the glass to bend in Liquid Glass. */
+@Composable
+private fun Background(modifier: Modifier) {
+    val cs = MaterialTheme.colorScheme
+    val st = LocalStateColors.current
+    val glass = LocalGlass.current
+    val dark = LocalDark.current
+    Box(
+        modifier.background(cs.surface).then(
+            if (!glass) Modifier else Modifier.drawBehind {
+                val w = size.width
+                val h = size.height
+                fun blob(c: Color, x: Float, y: Float, r: Float) {
+                    val center = Offset(x * w, y * h)
+                    drawCircle(Brush.radialGradient(listOf(c, c.copy(alpha = 0f)), center, r * w), r * w, center)
+                }
+                val a = if (dark) 0.75f else 1f
+                blob(cs.primary.copy(alpha = 0.55f * a), 0.1f, 0.08f, 0.8f)
+                blob(st.safe.fill.copy(alpha = 0.5f * a), 0.98f, 0.3f, 0.75f)
+                blob(st.danger.fill.copy(alpha = 0.4f * a), 0.12f, 0.64f, 0.85f)
+                blob(cs.tertiary.copy(alpha = 0.35f * a), 0.92f, 0.92f, 0.8f)
+            },
+        ),
+    )
+}
+
+// ---------- main screens ----------
+
+@Composable
+private fun MainScreens(vm: AppVM) {
+    AnimatedContent(
+        targetState = vm.tab,
+        transitionSpec = { (fadeIn(tween(260)) + slideInVertically(tween(420)) { it / 30 }) togetherWith fadeOut(tween(120)) },
+        label = "tab",
+    ) { t ->
+        when (t) {
+            "recurring" -> RecurringScreen(vm)
+            "history" -> HistoryScreen(vm)
+            "setup" -> SetupScreen(vm)
+            else -> TodayScreen(vm)
+        }
+    }
+}
+
+/** A tab's scrolling column, with the header on top and room for the tab bar below. */
+@Composable
+fun Screen(content: @Composable ColumnScope.() -> Unit) {
+    val bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 116.dp + LocalKeypadPad.current
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).statusBarsPadding()
+            .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = bottom),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Header()
+        content()
+    }
+}
+
+@Composable
+private fun Header() {
+    val vm = LocalVM.current
+    val t = LocalTxt.current
+    val cs = MaterialTheme.colorScheme
+    val today = LocalDate.parse(vm.today)
+    Row(Modifier.fillMaxWidth().padding(start = 2.dp, bottom = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            buildAnnotatedString { append("Allowance"); withStyle(SpanStyle(color = cs.primary)) { append(".") } },
+            fontSize = 23.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.4).sp, modifier = Modifier.weight(1f),
+        )
+        Column(horizontalAlignment = Alignment.End) {
+            Muted("${t.weekday(today)}, ${today.dayOfMonth} ${t.month(today.monthValue).take(3)}", align = TextAlign.End)
+            Muted(t.s(R.string.when_day, "d" to dayOf(vm.today), "n" to daysIn(vm.today.take(7))), align = TextAlign.End)
+        }
+        Spacer(Modifier.width(10.dp))
+        Bell(vm)
+    }
+}
+
+@Composable
+private fun Bell(vm: AppVM) {
+    val cs = MaterialTheme.colorScheme
+    val n = vm.unseenCount()
+    val swing = remember { Animatable(0f) }
+    var last by remember { mutableIntStateOf(0) }
+    LaunchedEffect(n) {
+        if (n > last) swing.animateTo(0f, keyframes { durationMillis = 900; 14f at 135; -12f at 270; 8f at 405; -5f at 540; 2f at 675 })
+        last = n
+    }
+    Box {
+        GlassBox(
+            LocalCardBackdrop.current, 14.dp, cs.surfaceContainerLow.copy(alpha = 0.5f), solid = cs.surfaceContainerLow,
+            modifier = Modifier.size(44.dp).clickable { if (vm.panelOpen) vm.panelOpen = false else vm.openPanel() },
+        ) {
+            Icon(AppIcons.Bell, LocalTxt.current.s(R.string.bell), Modifier.align(Alignment.Center).size(21.dp).graphicsLayer { rotationZ = swing.value }, tint = cs.onSurface)
+        }
+        if (n > 0) {
+            Text(
+                if (n > 9) "9+" else "$n", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
+                modifier = Modifier.align(Alignment.TopEnd).offset(x = 6.dp, y = (-6).dp).clip(CircleShape)
+                    .background(LocalStateColors.current.debt.ink).border(2.dp, cs.surface, CircleShape)
+                    .widthIn(min = 20.dp).padding(horizontal = 5.dp, vertical = 1.dp),
+            )
+        }
+    }
+}
+
+// ---------- tab bar ----------
+
+private val TABS = listOf("today", "recurring", "add", "history", "setup")
+
+@Composable
+private fun NavBar(vm: AppVM, backdrop: Backdrop?, modifier: Modifier) {
+    val t = LocalTxt.current
+    val cs = MaterialTheme.colorScheme
+    val label = mapOf("today" to R.string.nav_today, "recurring" to R.string.nav_recurring, "history" to R.string.nav_history, "setup" to R.string.nav_setup)
+    val icon = mapOf("today" to AppIcons.Today, "recurring" to AppIcons.Recurring, "history" to AppIcons.History, "setup" to AppIcons.Setup)
+    val add = { vm.keypad = null; vm.sheet = com.allowance.budget.Sheet.Add(if (vm.tab == "history") vm.openDay else null, "spend") }
+    if (!LocalGlass.current) {
+        // Material 3: a navigation bar with the add button as a floating action button above it.
+        Column(modifier.fillMaxWidth(), horizontalAlignment = Alignment.End) {
+            FloatingActionButton(onClick = add, modifier = Modifier.padding(end = 16.dp, bottom = 16.dp), containerColor = cs.primaryContainer) {
+                Icon(AppIcons.Plus, t.s(R.string.add_aria), tint = cs.onPrimaryContainer)
+            }
+            NavigationBar {
+                TABS.filter { it != "add" }.forEach { k ->
+                    NavigationBarItem(
+                        selected = vm.tab == k, onClick = { vm.go(k) },
+                        icon = { Icon(icon[k]!!, null) }, label = { Text(t.s(label[k]!!)) },
+                    )
+                }
+            }
+        }
+        return
+    }
+    // Liquid Glass: a floating capsule with a droplet that slides to the current tab.
+    Box(modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 14.dp, vertical = 12.dp)) {
+        GlassBox(
+            backdrop, 34.dp, cs.surfaceContainerLow.copy(alpha = 0.42f), modifier = Modifier.fillMaxWidth().height(70.dp),
+            blur = 4.dp, refraction = 20.dp,
+        ) {
+            BoxWithConstraints(Modifier.fillMaxSize().padding(6.dp)) {
+                val cw: Dp = maxWidth / 5
+                val idx = TABS.indexOf(vm.tab).coerceAtLeast(0)
+                val x by animateDpAsState(cw * idx, spring(dampingRatio = 0.62f, stiffness = 340f), label = "drop")
+                val squish = remember { Animatable(1f) }
+                LaunchedEffect(idx) { squish.snapTo(1.16f); squish.animateTo(1f, spring(dampingRatio = 0.45f, stiffness = Spring.StiffnessMediumLow)) }
+                Box(
+                    Modifier.offset(x = x).width(cw).fillMaxHeight()
+                        .graphicsLayer { scaleX = squish.value; scaleY = 2f - squish.value }
+                        .clip(RoundedCornerShape(28.dp))
+                        .background(cs.primaryContainer.copy(alpha = 0.72f))
+                        .border(1.dp, Brush.linearGradient(listOf(Color.White.copy(alpha = if (LocalDark.current) 0.3f else 0.8f), Color.White.copy(alpha = 0.06f))), RoundedCornerShape(28.dp)),
+                )
+                Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
+                    TABS.forEach { k ->
+                        if (k == "add") {
+                            Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                                Box(
+                                    Modifier.size(52.dp).clip(CircleShape).background(cs.primary.copy(alpha = 0.9f))
+                                        .border(1.dp, Brush.linearGradient(listOf(Color.White.copy(alpha = 0.75f), Color.White.copy(alpha = 0.1f))), CircleShape)
+                                        .clickable(onClick = add),
+                                    contentAlignment = Alignment.Center,
+                                ) { Icon(AppIcons.Plus, t.s(R.string.add_aria), tint = cs.onPrimary, modifier = Modifier.size(26.dp)) }
+                            }
+                        } else {
+                            val on = vm.tab == k
+                            Column(
+                                Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(26.dp)).clickable { vm.go(k) },
+                                horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
+                            ) {
+                                Icon(icon[k]!!, null, tint = if (on) cs.primary else cs.onSurfaceVariant, modifier = Modifier.size(23.dp))
+                                Text(t.s(label[k]!!), fontSize = 11.5.sp, fontWeight = if (on) FontWeight.Bold else FontWeight.SemiBold, color = if (on) cs.onSurface else cs.onSurfaceVariant, maxLines = 1)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+// ---------- overlays ----------
+
+private val noRipple = MutableInteractionSource()
+
+@Composable
+private fun Scrim(visible: Boolean, alpha: Float, onTap: () -> Unit) {
+    AnimatedVisibility(visible, enter = fadeIn(tween(200)), exit = fadeOut(tween(200))) {
+        Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = alpha)).clickable(noRipple, null, onClick = onTap))
+    }
+}
+
+@Composable
+private fun SheetHost(vm: AppVM, backdrop: Backdrop?) {
+    val cs = MaterialTheme.colorScheme
+    val glass = LocalGlass.current
+    val s = vm.sheet
+    var last by remember { mutableStateOf(s) }
+    if (s != null) last = s
+    val maxH = LocalConfiguration.current.screenHeightDp.dp * 0.92f
+    Box(Modifier.fillMaxSize()) {
+        Scrim(s != null, if (glass) 0.22f else 0.45f) { vm.sheet = null; vm.keypad = null }
+        AnimatedVisibility(
+            s != null, modifier = Modifier.align(Alignment.BottomCenter).imePadding(),
+            enter = slideInVertically(tween(260)) { it / 3 } + fadeIn(tween(200)),
+            exit = slideOutVertically(tween(220)) { it / 4 } + fadeOut(tween(200)),
+        ) {
+            GlassBox(
+                backdrop, 28.dp, cs.surfaceContainerLow.copy(alpha = 0.74f), solid = cs.surfaceContainerLow,
+                modifier = Modifier.fillMaxWidth().heightIn(max = maxH).clickable(noRipple, null) {}, blur = 22.dp, refraction = 14.dp,
+            ) {
+                Column(
+                    Modifier.verticalScroll(rememberScrollState()).navigationBarsPadding()
+                        .padding(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 18.dp + LocalKeypadPad.current),
+                    verticalArrangement = Arrangement.spacedBy(14.dp),
+                ) {
+                    Box(Modifier.align(Alignment.CenterHorizontally).size(40.dp, 4.dp).clip(CircleShape).background(cs.outlineVariant))
+                    last?.let { SheetContent(vm, it) }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ToastHost(vm: AppVM, backdrop: Backdrop?, modifier: Modifier) {
+    val cs = MaterialTheme.colorScheme
+    val glass = LocalGlass.current
+    val msg = vm.toast
+    var last by remember { mutableStateOf(msg) }
+    if (msg != null) last = msg
+    LaunchedEffect(msg?.id) {
+        if (msg != null) {
+            delay(if (msg.action != null) 5000 else 1800)
+            if (vm.toast?.id == msg.id) vm.toast = null
+        }
+    }
+    val lift = if (vm.ob != null) 24.dp else 100.dp
+    AnimatedVisibility(
+        msg != null, modifier = modifier.navigationBarsPadding().padding(start = 16.dp, end = 16.dp, bottom = lift),
+        enter = fadeIn() + slideInVertically { it / 2 } + scaleIn(initialScale = 0.96f), exit = fadeOut() + scaleOut(targetScale = 0.96f),
+    ) {
+        val m = last ?: return@AnimatedVisibility
+        GlassBox(
+            backdrop, 16.dp, cs.surfaceContainerLow.copy(alpha = 0.78f), solid = cs.inverseSurface,
+            modifier = Modifier.widthIn(max = 460.dp), blur = 12.dp,
+        ) {
+            Row(Modifier.padding(start = 16.dp, end = 6.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(m.text, color = if (glass) cs.onSurface else cs.inverseOnSurface, fontSize = 14.sp, modifier = Modifier.weight(1f, fill = false).padding(vertical = 8.dp))
+                if (m.action != null && m.actionLabel != null) {
+                    TextButton(onClick = { m.action.invoke(); vm.toast = null }) {
+                        Text(m.actionLabel, fontWeight = FontWeight.Bold, color = if (glass) cs.primary else cs.inversePrimary)
+                    }
+                } else Spacer(Modifier.width(10.dp))
+            }
+        }
+    }
+}
+
+@Composable
+private fun NotePanel(vm: AppVM, backdrop: Backdrop?) {
+    val cs = MaterialTheme.colorScheme
+    val t = LocalTxt.current
+    val st = LocalStateColors.current
+    val clipboard = androidx.compose.ui.platform.LocalClipboardManager.current
+    Box(Modifier.fillMaxSize()) {
+        if (vm.panelOpen) Box(Modifier.fillMaxSize().clickable(noRipple, null) { vm.panelOpen = false })
+        AnimatedVisibility(
+            vm.panelOpen, modifier = Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(top = 62.dp, end = 16.dp, start = 16.dp),
+            enter = fadeIn(tween(180)) + scaleIn(initialScale = 0.94f, transformOrigin = androidx.compose.ui.graphics.TransformOrigin(1f, 0f)),
+            exit = fadeOut(tween(160)) + scaleOut(targetScale = 0.96f, transformOrigin = androidx.compose.ui.graphics.TransformOrigin(1f, 0f)),
+        ) {
+            val notes = remember(vm.state, vm.today) { vm.notes() }
+            GlassBox(
+                backdrop, 20.dp, cs.surfaceContainerLow.copy(alpha = 0.76f), solid = cs.surfaceContainerHigh,
+                modifier = Modifier.widthIn(max = 360.dp).heightIn(max = 520.dp).clickable(noRipple, null) {}, blur = 20.dp,
+            ) {
+                Column(Modifier.verticalScroll(rememberScrollState()).padding(6.dp)) {
+                    Row(Modifier.fillMaxWidth().padding(start = 10.dp, top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(t.s(R.string.bell), fontSize = 17.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                        TextButton(onClick = { vm.panelOpen = false }) { Icon(AppIcons.Close, t.s(R.string.np_close), Modifier.size(18.dp), tint = cs.onSurfaceVariant) }
+                    }
+                    if (notes.isEmpty()) Muted(t.s(R.string.np_empty), Modifier.fillMaxWidth().padding(22.dp), size = 14, align = TextAlign.Center)
+                    notes.forEach { n ->
+                        Row(Modifier.fillMaxWidth().padding(10.dp)) {
+                            val dot = when (n.kind) { "debt" -> st.debt.fill; "danger" -> st.danger.fill; else -> cs.primary }
+                            Box(Modifier.padding(top = 5.dp).size(10.dp).clip(CircleShape).background(dot))
+                            Spacer(Modifier.width(10.dp))
+                            Column {
+                                Text(n.title, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                                Muted(n.body)
+                                n.action?.let { a ->
+                                    Gap(8.dp)
+                                    GhostButton(a.label, small = true) {
+                                        vm.panelOpen = false
+                                        when (a.act) {
+                                            "go-setup" -> vm.go("setup")
+                                            "copy-backup" -> {
+                                                clipboard.setText(androidx.compose.ui.text.AnnotatedString(vm.backupText()))
+                                                vm.markBackedUp(); vm.showToast(t.s(R.string.toast_copied))
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** The language picker: centred, with a check on the current choice and a Cancel pill. */
+@Composable
+private fun LangDialog(vm: AppVM, backdrop: Backdrop?) {
+    val cs = MaterialTheme.colorScheme
+    val t = LocalTxt.current
+    Box(Modifier.fillMaxSize()) {
+        Scrim(vm.langPicker, if (LocalGlass.current) 0.25f else 0.45f) { vm.langPicker = false }
+        AnimatedVisibility(
+            vm.langPicker, modifier = Modifier.align(Alignment.Center).padding(24.dp),
+            enter = fadeIn(tween(160)) + scaleIn(spring(dampingRatio = 0.7f), initialScale = 0.9f), exit = fadeOut(tween(140)) + scaleOut(targetScale = 0.95f),
+        ) {
+            val current = AppCompatDelegate.getApplicationLocales().toLanguageTags().split(",").firstOrNull()?.takeIf { it.isNotBlank() }
+            val options = listOf<String?>(null) + BuildConfig.LOCALES.toList()
+            GlassBox(
+                backdrop, 30.dp, cs.surfaceContainerHigh.copy(alpha = 0.78f), solid = cs.surfaceContainerHigh,
+                modifier = Modifier.widthIn(max = 420.dp).fillMaxWidth().clickable(noRipple, null) {}, blur = 22.dp,
+            ) {
+                Column(Modifier.padding(start = 18.dp, end = 18.dp, top = 24.dp, bottom = 18.dp)) {
+                    Text(t.s(R.string.ap_lang), fontSize = 20.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+                    Gap(12.dp)
+                    options.forEach { tag ->
+                        val on = sameLang(tag, current)
+                        Row(
+                            Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).clickable {
+                                vm.langPicker = false
+                                AppCompatDelegate.setApplicationLocales(if (tag == null) LocaleListCompat.getEmptyLocaleList() else LocaleListCompat.forLanguageTags(tag))
+                            }.padding(horizontal = 8.dp, vertical = 15.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Box(Modifier.width(44.dp), contentAlignment = Alignment.Center) {
+                                if (on) Icon(AppIcons.Check, null, Modifier.size(24.dp), tint = cs.onSurface)
+                            }
+                            Column {
+                                Text(if (tag == null) t.s(R.string.ap_system) else langName(tag), fontSize = 16.5.sp)
+                                if (tag == null) Muted(langName(Locale.getDefault().toLanguageTag()))
+                            }
+                        }
+                    }
+                    Gap(14.dp)
+                    Box(
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(99.dp)).background(cs.surface.copy(alpha = if (LocalGlass.current) 0.5f else 1f))
+                            .clickable { vm.langPicker = false }.padding(15.dp),
+                        contentAlignment = Alignment.Center,
+                    ) { Text(t.s(R.string.cancel), fontWeight = FontWeight.SemiBold, fontSize = 16.sp) }
+                }
+            }
+        }
+    }
+}
+
+private fun normLang(tag: String) = Locale.forLanguageTag(tag).language.let { if (it == "in") "id" else it }
+private fun sameLang(a: String?, b: String?) = if (a == null || b == null) a == b else normLang(a) == normLang(b)
+
+fun langName(tag: String): String {
+    val l = Locale.forLanguageTag(if (tag == "in") "id" else tag)
+    return l.getDisplayName(l).replaceFirstChar { it.titlecase(l) }
+}
+
+@Composable
+fun SectionDivider() = HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))

@@ -1,7 +1,7 @@
 {
   "id": "./",
-  "name": "Jatah.",
-  "short_name": "Jatah.",
+  "name": "Allowance.",
+  "short_name": "Allowance.",
   "description": "A daily allowance budget tracker that keeps everything on your phone.",
   "start_url": "./",
   "scope": "./",

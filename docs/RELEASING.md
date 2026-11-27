@@ -6,31 +6,28 @@ Notes for whoever maintains the repo: how the APK and the web version get built 
 
 | File | What it does |
 | --- | --- |
-| `.github/workflows/android.yml` | Builds `jatah.apk` on every push to `main`. A tag like `v1.0.1` also attaches it to a GitHub Release. |
+| `.github/workflows/android.yml` | Builds `allowance.apk` from `android/` on every push. A tag like `v2.0.1` also attaches it to a GitHub Release. |
 | `.github/workflows/pages.yml` | Publishes `www/` to GitHub Pages on every push to `main`. |
-| `capacitor.config.json` | App id (`com.jatah.budget`), name and Android settings. |
-| `assets/` | Source images for the Android icon and splash screen. |
-| `www/sw.js` | Offline cache for the web version. |
-| `scripts/android-theme.mjs` | Runs after `cap sync` and colours Android's status and navigation bars to match the app. |
-
-The `android/` folder is generated fresh on every build, so it isn't in the repo.
+| `android/` | The native app (Kotlin, Jetpack Compose). App id `com.allowance.budget`. |
+| `www/` | The web app. `www/sw.js` is its offline cache. |
+| `www/locales/` | All text, for both apps. `scripts/locales_to_android.py` turns it into Android `strings.xml`. |
 
 ## One-time setup
 
 1. **Signing key secrets.** Repo → *Settings* → *Secrets and variables* → *Actions*:
    - `ANDROID_KEYSTORE_BASE64`: the keystore file encoded as text
-   - `ANDROID_KEYSTORE_PASSWORD`: its password (the key alias is `jatah`)
+   - `ANDROID_KEYSTORE_PASSWORD`: its password
+   - `ANDROID_KEY_ALIAS` (optional): the key alias, `allowance` if left out
 
-   Without them the workflow still builds, but as a debug APK that can't update an existing install.
-2. **Pages.** *Settings* → *Pages* → *Source*: **GitHub Actions**. The repo must be public on a free account.
+   Without them the workflow still builds, but signs with a throwaway debug key, so that APK can't update an existing install.
+2. **Pages.** *Settings* → *Pages* → *Source*: **GitHub Actions**. The repo must be public on a free account. The site ends up at `https://<user>.github.io/Allowance/`.
 
 ## Shipping a new version
 
-1. Make your changes in `www/`.
-2. If anything in `www/` changed, bump `VERSION` at the top of `www/sw.js` (`jatah-v2`, `jatah-v3`, …). Otherwise installed web copies keep showing the cached old app.
-3. Bump `"version"` in `package.json` (`1.0.1`).
-4. Commit and push to `main`. The web version updates within a minute.
-5. On GitHub: *Releases* → *Draft a new release* → new tag `v1.0.1` → *Publish*. The workflow attaches `jatah.apk` to it a few minutes later.
+1. Make your changes. Text changes go in `www/locales/*.js`; run `python scripts/locales_to_android.py` afterwards.
+2. If anything in `www/` changed, bump `VERSION` at the top of `www/sw.js` (`allowance-v2`, `allowance-v3`, …). Otherwise installed web copies keep showing the cached old app.
+3. Commit and push to `main`. The web version updates within a minute.
+4. On GitHub: *Releases* → *Draft a new release* → new tag `v2.0.1` → *Publish*. The workflow attaches `allowance.apk` to it a few minutes later, with the tag as its version name.
 
 The APK's internal version number is the workflow run number, so every build counts as newer than the last.
 
@@ -41,34 +38,31 @@ Android only installs an update if it's signed with the same key as the installe
 - Never commit the `.jks` file (`.gitignore` blocks it).
 - Keep a backup of it and its password outside your computer.
 
-### Making your own key (forks)
+### Making your own key
 
 Needs a JDK (`keytool` comes with it):
 
 ```bash
-keytool -genkeypair -keystore jatah-release.jks -storetype PKCS12 -alias jatah \
-  -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Jatah"
+keytool -genkeypair -keystore allowance-release.jks -storetype PKCS12 -alias allowance \
+  -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Allowance"
 ```
 
 Then turn it into text for the secret:
 
 ```bash
 # macOS / Linux
-base64 -w0 jatah-release.jks        # macOS: base64 -i jatah-release.jks
+base64 -w0 allowance-release.jks        # macOS: base64 -i allowance-release.jks
 # Windows PowerShell
-[Convert]::ToBase64String([IO.File]::ReadAllBytes("jatah-release.jks"))
+[Convert]::ToBase64String([IO.File]::ReadAllBytes("allowance-release.jks"))
 ```
 
-Also change `appId` in `capacitor.config.json` so your app doesn't collide with this one.
+If you fork this, also change `applicationId` in `android/app/build.gradle.kts` so your app doesn't collide with this one.
 
 ## Building on your own PC
 
-Needs Node 20+, JDK 21 and Android Studio.
+Needs JDK 17 and Android Studio. Open the `android/` folder in Android Studio and press Run, or from a terminal with Gradle 8.11 installed:
 
 ```bash
-npm install
-npx cap add android
-npm run android:icons
-npx cap sync android
-npx cap open android   # then press Run in Android Studio
+cd android
+gradle assembleDebug
 ```
