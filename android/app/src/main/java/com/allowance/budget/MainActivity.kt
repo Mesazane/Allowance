@@ -1,5 +1,6 @@
 package com.allowance.budget
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -19,6 +20,28 @@ class MainActivity : AppCompatActivity() {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         setContent { AllowanceApp(vm) }
+        // Only a fresh start: after a rotation or theme change the sheet is already open (or was closed on purpose).
+        if (savedInstanceState == null) openLink(intent)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        openLink(intent)
+    }
+
+    /**
+     * allowance://add?type=spend|in&amount=25000&note=Kopi&date=2026-11-28, or text=25 ribu kopi to have it
+     * read the sentence. Nothing is saved until you tap Add.
+     */
+    private fun openLink(i: Intent?) {
+        val u = i?.data ?: return
+        if (i.action != Intent.ACTION_VIEW || u.scheme != "allowance") return
+        val q = { k: String -> runCatching { u.getQueryParameter(k) }.getOrNull()?.trim()?.takeIf { it.isNotEmpty() } }
+        if (u.host == "add") vm.openAdd(
+            kind = q("type"), amount = q("amount")?.filter { it.isDigit() }?.take(12)?.toLongOrNull(),
+            note = q("note"), text = q("text"), date = q("date"),
+        )
     }
 
     override fun onResume() {

@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Long-press the app icon. Each opens the add sheet; nothing is saved
+     until you tap Add. -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="spend"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_minus"
+        android:shortcutShortLabel="@string/add_titleSpend"
+        android:shortcutLongLabel="@string/add_titleSpend">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.allowance.budget"
+            android:targetClass="com.allowance.budget.MainActivity"
+            android:data="allowance://add?type=spend" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="in"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_plus"
+        android:shortcutShortLabel="@string/in_title"
+        android:shortcutLongLabel="@string/in_title">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.allowance.budget"
+            android:targetClass="com.allowance.budget.MainActivity"
+            android:data="allowance://add?type=in" />
+    </shortcut>
+</shortcuts>

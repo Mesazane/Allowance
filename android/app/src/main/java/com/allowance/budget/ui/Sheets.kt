@@ -92,8 +92,8 @@ private fun AddSheet(vm: AppVM, s: Sheet.Add) {
     val t = LocalTxt.current
     var kind by remember(s) { mutableStateOf(s.kind) }
     var date by remember(s) { mutableStateOf(s.date ?: vm.today) }
-    val amount = remember(s) { MoneyInput(null) }
-    var note by remember(s) { mutableStateOf("") }
+    val amount = remember(s) { MoneyInput(s.amount) }
+    var note by remember(s) { mutableStateOf(s.note) }
     var mode by remember(s) { mutableStateOf("spread") }
     var pick by remember { mutableStateOf(false) }
 

@@ -17,7 +17,7 @@ class MoneyInput(initial: Long?) {
 }
 
 sealed interface Sheet {
-    data class Add(val date: String?, val kind: String) : Sheet
+    data class Add(val date: String?, val kind: String, val amount: Long? = null, val note: String = "") : Sheet
     data class Rec(val id: String?, val preset: Int?) : Sheet
     data object Import : Sheet
     data object Erase : Sheet
@@ -125,6 +125,22 @@ class AppVM(app: Application) : AndroidViewModel(app) {
             else if (date == today) txt.s(R.string.toast_addedToday, "x" to rp(amount))
             else txt.s(R.string.toast_added, "x" to rp(amount)),
         )
+    }
+
+    /**
+     * From a shortcut, an assistant or a routine (see MainActivity): opens the add sheet filled in with
+     * whatever came along, for you to check and save. [text] is a sentence like "25 ribu makan siang".
+     */
+    fun openAdd(kind: String?, amount: Long?, note: String?, text: String?, date: String?) {
+        if (ob != null || !state.setupDone) return
+        val h = text?.takeIf { it.isNotBlank() }?.let { Phrase.parse(it) }
+        val day = date?.takeIf { runCatching { LocalDate.parse(it) }.isSuccess && it <= today }
+            ?: h?.daysAgo?.takeIf { it > 0 }?.let { LocalDate.parse(today).minusDays(it.toLong()).toString() }
+        sheet = Sheet.Add(
+            date = day, kind = kind?.takeIf { it == "spend" || it == "in" } ?: h?.kind ?: "spend",
+            amount = amount?.takeIf { it > 0 } ?: h?.amount, note = (note ?: h?.note ?: "").take(60),
+        )
+        panelOpen = false; langPicker = false; openDay = null
     }
 
     fun deleteSpend(id: String) {
