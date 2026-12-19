@@ -949,7 +949,7 @@ function renderSetup(){
     const amt = parseAmount($('#fAmt').value), ev = Math.max(1, Math.min(60, parseInt(fEvery.value, 10) || 1));
     const daily = parseAmount($('#fDaily').value);
     const wasMid = s.midStart, dailyNext = wasMid ? parseAmount($('#fDailyNext').value) : null;
-    checkpoint(L('Changed your budget', 'Mengubah anggaran'));
+    checkpoint({ k: 'budget' });
     for (const k of Object.keys(state.months)) if (k > ym) delete state.months[k];
     state.months[ym] = { amount: amt, every: ev, daily };
     if (wasMid) state.months[next] = { amount: amt, every: ev, daily: dailyNext };
@@ -1029,7 +1029,7 @@ function openAddSpend(date, kind){
       const amount = parseAmount(a.value);
       if (!amount) return fieldError('spAmt', L('Enter an amount above zero', 'Masukkan jumlah lebih dari nol'));
       const date = $('#spDate').value || todayStr(), note = $('#spNote').value.trim();
-      checkpoint(L('Added ' + rp(amount) + ' spending', 'Menambah pengeluaran ' + rp(amount)) + (note ? ' (' + note + ')' : ''));
+      checkpoint({ k: 'addSpend', a: amount, n: note });
       newId = uid();
       state.spend.push({ id: newId, date, amount, note });
       save(); closeSheet(); render(); newId = null; toast(L('Added ' + rp(amount), rp(amount) + ' ditambahkan'));
@@ -1081,7 +1081,7 @@ function openMoneyIn(d){
       const amount = parseAmount(a.value);
       if (!amount) return fieldError('inAmt', L('Enter an amount above zero', 'Masukkan jumlah lebih dari nol'));
       const date = dt.value || todayStr(), note = $('#inNote').value.trim();
-      checkpoint(L('Added ' + rp(amount) + ' money in', 'Menambah uang masuk ' + rp(amount)) + (note ? ' (' + note + ')' : ''));
+      checkpoint({ k: 'addIn', a: amount, n: note });
       newId = uid();
       if (!state.extra) state.extra = [];
       state.extra.push({ id: newId, date, amount, note, mode });
@@ -1158,7 +1158,7 @@ function openRec(id, preset){
       const obj = { name, amount, every: Math.max(1, Math.min(60, parseInt(ev.value, 10) || 1)),
         start: $('#rStart').value || ym, day: Math.max(1, Math.min(31, parseInt($('#rDay').value, 10) || 1)),
         active: r ? $('#rActive').checked : true, spread: $('#rSpread').checked };
-      checkpoint((r ? L('Edited ', 'Mengubah ') : L('Added ', 'Menambah ')) + obj.name);
+      checkpoint({ k: r ? 'editRec' : 'addRec', name: obj.name });
       if (r) Object.assign(r, obj); else state.recurring.push({ id: uid(), ...obj });
       state.example = false; save(); closeSheet(); render(); renderOnboard();
     });
@@ -1180,7 +1180,7 @@ function openImport(){
       try {
         const o = JSON.parse($('#impText').value);
         if (!o || typeof o.months !== 'object' || !Array.isArray(o.spend) || !Array.isArray(o.recurring) || !o.start) throw 0;
-        checkpoint(L('Restored a backup', 'Memulihkan cadangan'));
+        checkpoint({ k: 'restore' });
         state = o; state.example = false; state.setupDone = true; if (!state.seen) state.seen = [];
         if (!state.extra) state.extra = [];
         save(); closeSheet(); if (ob) closeOnboard(); tab = 'today'; enterNext = true; spinNext = true; render(); toast(L('Backup restored', 'Cadangan dipulihkan'));
@@ -1406,7 +1406,7 @@ function obNext(){
 }
 function obFinish(){
   const c = obCtx();
-  checkpoint(state.setupDone ? L('Went through setup again', 'Mengulang pengaturan awal') : L('Finished setup', 'Menyelesaikan pengaturan awal'));
+  checkpoint({ k: state.setupDone ? 'setupAgain' : 'setupDone' });
   if (c.firstMonth){ state.start = c.midd ? c.t : c.ym + '-01'; state.startLeft = c.midd ? (ob.left || 0) : null; }
   for (const k of Object.keys(state.months)) if (k >= c.ym) delete state.months[k];
   state.months[c.ym] = { amount: ob.amount || 0, every: ob.every, daily: ob.dailyNow || 0 };
@@ -1485,6 +1485,28 @@ function checkpoint(label){
     localStorage.setItem(HKEY, JSON.stringify(h.slice(0, 20)));
   } catch (e){}
 }
+// A change is saved as what happened ({ k: 'addSpend', a: 15000, n: 'Kopi' }) and written out in the current language when shown.
+// Entries saved before this version are plain text and stay as they were written.
+function describe(c){
+  if (!c || typeof c !== 'object') return String(c || '');
+  const note = c.n ? ' (' + c.n + ')' : '';
+  switch (c.k){
+    case 'budget': return L('Changed your budget', 'Mengubah anggaran');
+    case 'addSpend': return L('Added ' + rp(c.a) + ' spending', 'Menambah pengeluaran ' + rp(c.a)) + note;
+    case 'delSpend': return L('Deleted ' + rp(c.a) + ' spending', 'Menghapus pengeluaran ' + rp(c.a)) + note;
+    case 'addIn': return L('Added ' + rp(c.a) + ' money in', 'Menambah uang masuk ' + rp(c.a)) + note;
+    case 'delIn': return L('Deleted ' + rp(c.a) + ' money in', 'Menghapus uang masuk ' + rp(c.a)) + note;
+    case 'addRec': return L('Added ', 'Menambah ') + c.name;
+    case 'editRec': return L('Edited ', 'Mengubah ') + c.name;
+    case 'delRec': return L('Deleted ', 'Menghapus ') + c.name;
+    case 'setupDone': return L('Finished setup', 'Menyelesaikan pengaturan awal');
+    case 'setupAgain': return L('Went through setup again', 'Mengulang pengaturan awal');
+    case 'restore': return L('Restored a backup', 'Memulihkan cadangan');
+    case 'erase': return L('Erased everything', 'Menghapus semua');
+    case 'undo': return L('Undid: ', 'Membatalkan: ') + describe(c.of);
+    default: return '';
+  }
+}
 function whenText(ms){
   const d = new Date(ms), now = new Date(), hm = pad(d.getHours()) + ':' + pad(d.getMinutes());
   const dayStart = x => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
@@ -1496,7 +1518,7 @@ function recentChangesCard(){
   return `<section class="card" style="margin-top:12px">
     <h2>${L('Recent changes', 'Perubahan terakhir')}</h2>
     <p class="muted small" style="margin:0 0 4px">${L('Made a mistake? Undo takes Jatah. back to how it was right before that change.', 'Salah ubah? Batalkan untuk mengembalikan Jatah. ke kondisi tepat sebelum perubahan itu.')}</p>
-    <div class="list">${hist.length ? hist.map((h, i) => `<div class="item"><div class="main"><div class="t">${esc(h.label)}</div><div class="s">${whenText(h.t)}</div></div>
+    <div class="list">${hist.length ? hist.map((h, i) => `<div class="item"><div class="main"><div class="t">${esc(describe(h.label))}</div><div class="s">${whenText(h.t)}</div></div>
       <button type="button" class="btn ghost sm" data-act="undo-to" data-i="${i}">${L('Undo', 'Batalkan')}</button></div>`).join('')
       : '<div class="empty">' + L('Nothing yet. Changes you make will show up here.', 'Belum ada. Perubahan yang kamu buat akan muncul di sini.') + '</div>'}</div>
   </section>`;
@@ -1504,17 +1526,17 @@ function recentChangesCard(){
 function openUndo(i){
   const h = loadHist()[i]; if (!h) return;
   openSheet(`<h3 id="sheetTitle">${L('Undo this change?', 'Batalkan perubahan ini?')}</h3>
-  <p style="margin:0 0 8px">${L('Jatah. goes back to how it was right before', 'Jatah. kembali ke kondisi tepat sebelum')} <b>${esc(h.label)}</b> (${whenText(h.t)}).</p>
+  <p style="margin:0 0 8px">${L('Jatah. goes back to how it was right before', 'Jatah. kembali ke kondisi tepat sebelum')} <b>${esc(describe(h.label))}</b> (${whenText(h.t)}).</p>
   <p class="muted small" style="margin:0 0 14px">${i > 0 ? L('The ' + i + ' newer ' + (i > 1 ? 'changes' : 'change') + ' above it will be undone too. ', i + ' perubahan yang lebih baru di atasnya juga ikut dibatalkan. ') : ''}${L('Changed your mind? This undo shows up in the list too, so you can undo it.', 'Berubah pikiran? Pembatalan ini juga muncul di daftar, jadi bisa dibatalkan lagi.')}</p>
   <div class="two"><button type="button" class="btn ghost" data-act="close">${L('Cancel', 'Batal')}</button><button type="button" class="btn" data-act="undo-yes" data-i="${i}">${L('Undo', 'Batalkan')}</button></div>`);
 }
 function restoreCheckpoint(i){
   const c = loadHist()[i]; if (!c) return;
-  checkpoint(L('Undid: ', 'Membatalkan: ') + c.label);
+  checkpoint({ k: 'undo', of: c.label });
   const data = JSON.parse(c.data);
   state = { ...data, tab: state.tab, seen: state.seen || [] };
   save(); closeSheet(); enterNext = true; spinNext = true; render();
-  toast(L('Back to before: ', 'Kembali ke sebelum: ') + c.label);
+  toast(L('Back to before: ', 'Kembali ke sebelum: ') + describe(c.label));
 }
 
 /* ---------- language and theme ---------- */
@@ -1573,14 +1595,14 @@ document.addEventListener('click', async e => {
     case 'dismiss-example': state.example = false; save(); render(); break;
     case 'del-spend': {
       const i = state.spend.findIndex(x => x.id === id); if (i < 0) break;
-      checkpoint(L('Deleted ' + rp(state.spend[i].amount) + ' spending', 'Menghapus pengeluaran ' + rp(state.spend[i].amount)) + (state.spend[i].note ? ' (' + state.spend[i].note + ')' : ''));
+      checkpoint({ k: 'delSpend', a: state.spend[i].amount, n: state.spend[i].note });
       const [gone] = state.spend.splice(i, 1); save(); render();
       toast(L('Deleted ' + rp(gone.amount), rp(gone.amount) + ' dihapus'), () => { state.spend.push(gone); save(); render(); });
       break;
     }
     case 'del-extra': {
       const i = state.extra.findIndex(x => x.id === id); if (i < 0) break;
-      checkpoint(L('Deleted ' + rp(state.extra[i].amount) + ' money in', 'Menghapus uang masuk ' + rp(state.extra[i].amount)) + (state.extra[i].note ? ' (' + state.extra[i].note + ')' : ''));
+      checkpoint({ k: 'delIn', a: state.extra[i].amount, n: state.extra[i].note });
       const [gone] = state.extra.splice(i, 1); save(); render();
       toast(L('Deleted ' + rp(gone.amount), rp(gone.amount) + ' dihapus'), () => { state.extra.push(gone); save(); render(); });
       break;
@@ -1606,7 +1628,7 @@ document.addEventListener('click', async e => {
     case 'edit-rec': openRec(id); break;
     case 'del-rec': {
       const i = state.recurring.findIndex(x => x.id === id); if (i < 0) break;
-      checkpoint(L('Deleted ', 'Menghapus ') + state.recurring[i].name);
+      checkpoint({ k: 'delRec', name: state.recurring[i].name });
       const [gone] = state.recurring.splice(i, 1); save(); closeSheet(); render(); renderOnboard();
       toast(L('Deleted ' + gone.name, gone.name + ' dihapus'), () => { state.recurring.push(gone); save(); render(); renderOnboard(); });
       break;
@@ -1635,7 +1657,7 @@ document.addEventListener('click', async e => {
     }
     case 'import': openImport(); break;
     case 'erase': openErase(); break;
-    case 'erase-yes': checkpoint(L('Erased everything', 'Menghapus semua')); state = seed(); save(); closeSheet(); tab = 'today'; render(); openOnboard(); break;
+    case 'erase-yes': checkpoint({ k: 'erase' }); state = seed(); save(); closeSheet(); tab = 'today'; render(); openOnboard(); break;
   }
 });
 $('#addBtn').addEventListener('click', () => openAddSpend(tab === 'history' && openDay ? openDay : null));

@@ -15,6 +15,7 @@ import android.graphics.Paint;
 import android.graphics.RectF;
 import android.graphics.Typeface;
 import android.net.Uri;
+import android.os.Build;
 import android.widget.RemoteViews;
 
 import org.json.JSONObject;
@@ -93,6 +94,27 @@ public abstract class JatahWidgetProvider extends AppWidgetProvider {
         return (ctx.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
     }
 
+    /** The colours for one state in one mode: ring fill, ring background, and text. */
+    static final class Look { int fill, soft, ink; boolean night; }
+
+    static Look look(String state, boolean night) {
+        Look l = new Look();
+        l.night = night;
+        switch (state) {
+            case "debt": l.fill = c(DEBT, night); l.soft = c(DEBT_SOFT, night); l.ink = c(DEBT_INK, night); break;
+            case "danger": l.fill = c(DANGER, night); l.soft = c(DANGER_SOFT, night); l.ink = c(DANGER_INK, night); break;
+            case "safe": l.fill = c(SAFE, night); l.soft = c(SAFE_SOFT, night); l.ink = c(SAFE_INK, night); break;
+            default: l.fill = c(ACCENT, night); l.soft = c(LINE, night); l.ink = c(MUTED, night);
+        }
+        return l;
+    }
+
+    /** Text colour that follows the phone's light/dark mode. Android 12+ switches it by itself; older phones get the current mode's colour. */
+    static void textColor(Context ctx, RemoteViews v, int id, int dayColor, int nightColor) {
+        if (Build.VERSION.SDK_INT >= 31) v.setColorInt(id, "setTextColor", dayColor, nightColor);
+        else v.setTextColor(id, isNight(ctx) ? nightColor : dayColor);
+    }
+
     /** A label from the app (in its language), or the English default. */
     static String text(JSONObject labels, String key, String fallback) {
         if (labels == null) return fallback;
@@ -108,56 +130,58 @@ public abstract class JatahWidgetProvider extends AppWidgetProvider {
     }
 
     static RemoteViews build(Context ctx, boolean wide) {
-        boolean night = isNight(ctx);
         RemoteViews v = new RemoteViews(ctx.getPackageName(), wide ? R.layout.jatah_widget_wide : R.layout.jatah_widget_small);
 
-        JSONObject day = null, labels = null;
+        JSONObject today = null, labels = null;
         try {
             String raw = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("data", null);
             if (raw != null) {
                 JSONObject data = new JSONObject(raw);
                 labels = data.optJSONObject("labels");
                 JSONObject days = data.optJSONObject("days");
-                String today = new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date());
-                if (days != null) day = days.optJSONObject(today);
+                if (days != null) today = days.optJSONObject(new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date()));
             }
         } catch (Exception ignored) { }
 
-        String state = day == null ? "none" : day.optString("state", "safe");
-        long avail = day == null ? 0 : day.optLong("avail", 0);
-        double ring = day == null ? 0 : day.optDouble("ring", 0);
-        double mRing = day == null ? 0 : day.optDouble("mRing", 0);
-        boolean mOver = day != null && day.optBoolean("mOver", false);
-        long mLeft = day == null ? 0 : day.optLong("mLeft", 0);
+        String state = today == null ? "none" : today.optString("state", "safe");
+        long avail = today == null ? 0 : today.optLong("avail", 0);
+        double ring = today == null ? 0 : today.optDouble("ring", 0);
+        double mRing = today == null ? 0 : today.optDouble("mRing", 0);
+        boolean mOver = today != null && today.optBoolean("mOver", false);
+        long mLeft = today == null ? 0 : today.optLong("mLeft", 0);
 
-        int fill, soft, ink;
         String label;
         switch (state) {
-            case "debt": fill = c(DEBT, night); soft = c(DEBT_SOFT, night); ink = c(DEBT_INK, night); label = text(labels, "debt", "In debt"); break;
-            case "danger": fill = c(DANGER, night); soft = c(DANGER_SOFT, night); ink = c(DANGER_INK, night); label = text(labels, "danger", "Running low"); break;
-            case "safe": fill = c(SAFE, night); soft = c(SAFE_SOFT, night); ink = c(SAFE_INK, night); label = text(labels, "safe", "Safe"); break;
-            default: fill = c(ACCENT, night); soft = c(LINE, night); ink = c(MUTED, night); label = "";
+            case "debt": label = text(labels, "debt", "In debt"); break;
+            case "danger": label = text(labels, "danger", "Running low"); break;
+            case "safe": label = text(labels, "safe", "Safe"); break;
+            default: label = "";
         }
-        String amount = day == null ? text(labels, "open", "Open Jatah.") : rp(avail);
-        String month = day == null ? text(labels, "openHint", "to see your budget here")
+        // Both looks are prepared; Android shows the light or dark one by itself when the phone's theme changes.
+        Look day = look(state, false), dark = look(state, true);
+        boolean debt = "debt".equals(state);
+        String amount = today == null ? text(labels, "open", "Open Jatah.") : rp(avail);
+        String month = today == null ? text(labels, "openHint", "to see your budget here")
             : (mOver ? text(labels, "monthOver", "Month: {x} over budget").replace("{x}", rp(-mLeft)) : text(labels, "monthLeft", "Month: {x} left").replace("{x}", rp(mLeft)));
 
         if (wide) {
-            v.setImageViewBitmap(R.id.jw_rings, rings(256, night, fill, soft, ring, mRing, mOver, null, null, null, 0, 0));
-            v.setTextViewText(R.id.jw_label, day == null ? "Jatah." : text(labels, "available", "Available today"));
-            v.setTextColor(R.id.jw_label, c(MUTED, night));
+            v.setImageViewBitmap(R.id.jw_rings, rings(256, false, day, ring, mRing, mOver, null, null, null, 0, 0));
+            v.setImageViewBitmap(R.id.jw_rings_dark, rings(256, true, dark, ring, mRing, mOver, null, null, null, 0, 0));
+            // Plain text takes its colour from the day/night colour files; only the coloured bits are set here.
+            v.setTextViewText(R.id.jw_label, today == null ? "Jatah." : text(labels, "available", "Available today"));
             v.setTextViewText(R.id.jw_amount, amount);
-            v.setTextColor(R.id.jw_amount, "debt".equals(state) ? ink : c(INK, night));
+            if (debt) textColor(ctx, v, R.id.jw_amount, day.ink, dark.ink);
             v.setTextViewText(R.id.jw_status, label.isEmpty() ? "" : "\u25CF " + label);
-            v.setTextColor(R.id.jw_status, ink);
+            textColor(ctx, v, R.id.jw_status, day.ink, dark.ink);
             v.setTextViewText(R.id.jw_month, month);
-            v.setTextColor(R.id.jw_month, mOver ? c(DEBT_INK, night) : c(MUTED, night));
+            if (mOver) textColor(ctx, v, R.id.jw_month, c(DEBT_INK, false), c(DEBT_INK, true));
             Intent add = new Intent(Intent.ACTION_VIEW, Uri.parse("jatah://add")).setPackage(ctx.getPackageName());
             add.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             v.setOnClickPendingIntent(R.id.jw_add, PendingIntent.getActivity(ctx, 2, add, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
         } else {
-            v.setImageViewBitmap(R.id.jw_rings, rings(360, night, fill, soft, ring, mRing, mOver, amount, label, text(labels, "today", "TODAY"),
-                "debt".equals(state) ? ink : c(INK, night), ink));
+            String todayWord = text(labels, "today", "TODAY");
+            v.setImageViewBitmap(R.id.jw_rings, rings(360, false, day, ring, mRing, mOver, amount, label, todayWord, debt ? day.ink : c(INK, false), day.ink));
+            v.setImageViewBitmap(R.id.jw_rings_dark, rings(360, true, dark, ring, mRing, mOver, amount, label, todayWord, debt ? dark.ink : c(INK, true), dark.ink));
         }
 
         Intent open = ctx.getPackageManager().getLaunchIntentForPackage(ctx.getPackageName());
@@ -168,8 +192,9 @@ public abstract class JatahWidgetProvider extends AppWidgetProvider {
     }
 
     /** Draws both rings (and, for the small widget, the amount and status inside them). */
-    static Bitmap rings(int size, boolean night, int fill, int soft, double ring, double mRing, boolean mOver,
+    static Bitmap rings(int size, boolean night, Look look, double ring, double mRing, boolean mOver,
                         String amount, String status, String todayWord, int amountColor, int statusColor) {
+        int fill = look.fill, soft = look.soft;
         Bitmap b = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
         Canvas cv = new Canvas(b);
         float s = size, mid = s / 2f;
