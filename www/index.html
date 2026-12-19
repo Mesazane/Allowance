@@ -346,6 +346,7 @@ html.kb-open .sheet{padding-bottom:18px}
     <div class="brand">Jatah<span>.</span></div>
     <div class="top-r">
       <div class="when" id="when"></div>
+      <button type="button" class="bell" id="themeBtn" aria-label="Switch to dark mode"></button>
       <button type="button" class="bell" id="bellBtn" aria-label="Notifications" aria-expanded="false" aria-controls="notePanel">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
         <span class="badge" id="bellBadge" hidden></span>
@@ -357,11 +358,11 @@ html.kb-open .sheet{padding-bottom:18px}
 
 <nav class="tabs" aria-label="Sections">
   <div class="in">
-    <button type="button" data-tab="today"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>Today</button>
-    <button type="button" data-tab="recurring"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 12a8 8 0 0 1 14-5.3L20 9M20 4v5h-5M20 12a8 8 0 0 1-14 5.3L4 15M4 20v-5h5"/></svg>Recurring</button>
-    <button type="button" class="add" id="addBtn" aria-label="Add spending"><span class="plus"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span>Add</button>
-    <button type="button" data-tab="history"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>History</button>
-    <button type="button" data-tab="setup"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>Setup</button>
+    <button type="button" data-tab="today"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg><span data-t="nav-today">Today</span></button>
+    <button type="button" data-tab="recurring"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 12a8 8 0 0 1 14-5.3L20 9M20 4v5h-5M20 12a8 8 0 0 1-14 5.3L4 15M4 20v-5h5"/></svg><span data-t="nav-recurring">Recurring</span></button>
+    <button type="button" class="add" id="addBtn" aria-label="Add spending"><span class="plus"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span><span data-t="nav-add">Add</span></button>
+    <button type="button" data-tab="history"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg><span data-t="nav-history">History</span></button>
+    <button type="button" data-tab="setup"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg><span data-t="nav-setup">Setup</span></button>
   </div>
 </nav>
 
@@ -373,7 +374,7 @@ html.kb-open .sheet{padding-bottom:18px}
 </div>
 <div class="keypad" id="keypad" aria-hidden="true">
   <div class="kp-in">
-    <div class="kp-top"><span id="kpLabel">Amount</span><button type="button" data-key="done">Done</button></div>
+    <div class="kp-top"><span id="kpLabel">Amount</span><button type="button" data-key="done" data-t="kp-done">Done</button></div>
     <div class="kp-grid">
       <button type="button" data-key="1">1</button><button type="button" data-key="2">2</button><button type="button" data-key="3">3</button>
       <button type="button" data-key="4">4</button><button type="button" data-key="5">5</button><button type="button" data-key="6">6</button>
@@ -522,12 +523,24 @@ const nf = new Intl.NumberFormat('id-ID');
 const rp = n => (n < 0 ? '−' : '') + 'Rp' + nf.format(Math.abs(Math.round(n)));
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
-const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
-const WD = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+// Language and look: kept apart from the budget data, so undo and backups don't flip them.
+const PKEY = 'jatah.prefs';
+let prefs = (() => { try { return JSON.parse(localStorage.getItem(PKEY) || '{}') || {}; } catch (e){ return {}; } })();
+function savePrefs(){ try { localStorage.setItem(PKEY, JSON.stringify(prefs)); } catch (e){} }
+const phoneLang = String(navigator.language || 'en').toLowerCase();
+let lang = prefs.lang || (phoneLang.startsWith('id') || phoneLang.startsWith('in') ? 'id' : 'en');
+// Every piece of text is written as L('English', 'Bahasa Indonesia').
+const L = (en, id) => lang === 'id' ? id : en;
+const MONTHS_EN = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+const MONTHS_ID = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+const WD_EN = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'], WD_ID = ['Min','Sen','Sel','Rab','Kam','Jum','Sab'];
+let MONTHS = lang === 'id' ? MONTHS_ID : MONTHS_EN, WD = lang === 'id' ? WD_ID : WD_EN;
+const stateLabel = st => ({ safe: L('Safe', 'Aman'), danger: L('Running low', 'Menipis'), debt: L('In debt', 'Minus') })[st] || '';
 const monthName = ym => MONTHS[+ym.slice(5, 7) - 1] + ' ' + ym.slice(0, 4);
 const shortMonth = ym => MONTHS[+ym.slice(5, 7) - 1].slice(0, 3) + ' ' + ym.slice(0, 4);
 function todayStr(){ const d = new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
-const everyLabel = n => n === 1 ? 'Every month' : n === 12 ? 'Every year' : n % 12 === 0 ? 'Every ' + (n / 12) + ' years' : 'Every ' + n + ' months';
+const everyLabel = n => n === 1 ? L('Every month', 'Tiap bulan') : n === 12 ? L('Every year', 'Tiap tahun')
+  : n % 12 === 0 ? L('Every ' + (n / 12) + ' years', 'Tiap ' + (n / 12) + ' tahun') : L('Every ' + n + ' months', 'Tiap ' + n + ' bulan');
 
 const KEY = 'jatah.v1';
 let storageOK = true;
@@ -553,7 +566,52 @@ function load(){
   } catch (e){ storageOK = false; }
   return seed();
 }
-function save(){ try { localStorage.setItem(KEY, JSON.stringify(state)); storageOK = true; } catch (e){ storageOK = false; } }
+function save(){ try { localStorage.setItem(KEY, JSON.stringify(state)); storageOK = true; } catch (e){ storageOK = false; } pushWidget(); }
+
+/* ---------- home screen widget (Android app only) ---------- */
+// One row per day from today to the end of next week, worked out as if nothing else gets spent.
+// The widget shows today's row, so it keeps counting up at midnight without the app being opened.
+function widgetData(){
+  const t = todayStr(), ym = t.slice(0, 7), day = +t.slice(8, 10);
+  const days = {};
+  const row = (s, d, avail, pot) => {
+    const daily = s.dayDaily[d] || s.daily;
+    const st = s.firstDay === null || d < s.firstDay ? 'safe' : moneyState(avail, daily, pot);
+    const ring = st === 'debt' ? (daily > 0 ? Math.min(1, -avail / daily) : 1) : (pot > 0 ? avail / pot : 0);
+    const mRing = s.leftInMonth < 0 ? 1 : (s.finalBudget > 0 ? s.leftInMonth / s.finalBudget : 0);
+    return { avail, state: st, ring: +ring.toFixed(3), mLeft: s.leftInMonth, mRing: +mRing.toFixed(3), mOver: s.leftInMonth < 0 };
+  };
+  // Rest of this month: today's real numbers, then each later day adds its allowance.
+  const s = summary(state, ym, day);
+  const spentToday = sum(state.spend.filter(e => e.date === t).map(e => e.amount));
+  let avail = s.available;
+  days[t] = row(s, day, avail, avail + spentToday);
+  for (let d = day + 1; d <= s.days; d++){
+    avail += s.dayDaily[d] + s.dayExtra[d];
+    days[ym + '-' + pad(d)] = row(s, d, avail, avail);
+  }
+  // First week of next month, so the widget doesn't go blank on the 1st.
+  const next = idxYm(ymIdx(ym) + 1);
+  for (let d = 1; d <= 7; d++){
+    const n = summary(state, next, d);
+    days[next + '-' + pad(d)] = row(n, d, n.available, n.available);
+  }
+  // The widget's words, in the app's language.
+  const labels = { today: L('TODAY', 'HARI INI'), available: L('Available today', 'Sisa hari ini'),
+    safe: stateLabel('safe'), danger: stateLabel('danger'), debt: stateLabel('debt'),
+    monthLeft: L('Month: {x} left', 'Bulan ini: sisa {x}'), monthOver: L('Month: {x} over budget', 'Bulan ini: lebih {x}'),
+    open: L('Open Jatah.', 'Buka Jatah.'), openHint: L('to see your budget here', 'untuk melihat anggaranmu di sini') };
+  return { v: 1, made: t, days, labels };
+}
+let widgetTimer = 0;
+function pushWidget(){
+  const W = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.JatahWidget;
+  if (!W || !state || !state.setupDone) return;
+  clearTimeout(widgetTimer);
+  widgetTimer = setTimeout(() => {
+    try { const r = W.update({ data: JSON.stringify(widgetData()) }); if (r && r.catch) r.catch(() => {}); } catch (e){}
+  }, 300);
+}
 
 let state = load();
 let tab = state.tab || 'today';
@@ -566,7 +624,8 @@ const view = $('#view');
 
 function render(){
   const t = todayStr(), d = new Date();
-  $('#when').innerHTML = WD[d.getDay()] + ', ' + d.getDate() + ' ' + MONTHS[d.getMonth()].slice(0, 3) + '<br><span class="num">Day ' + d.getDate() + ' of ' + daysIn(t.slice(0, 7)) + '</span>';
+  $('#when').innerHTML = WD[d.getDay()] + ', ' + d.getDate() + ' ' + MONTHS[d.getMonth()].slice(0, 3) + '<br><span class="num">'
+    + L('Day ' + d.getDate() + ' of ' + daysIn(t.slice(0, 7)), 'Hari ke-' + d.getDate() + ' dari ' + daysIn(t.slice(0, 7))) + '</span>';
   document.querySelectorAll('nav.tabs button').forEach(b => b.setAttribute('aria-current', b.dataset.tab === tab ? 'page' : 'false'));
   ({ today: renderToday, recurring: renderRecurring, history: renderHistory, setup: renderSetup })[tab]();
   view.classList.remove('enter');
@@ -590,12 +649,15 @@ function renderToday(){
   const ring = st === 'debt' ? (s.daily > 0 ? Math.min(1, -s.available / s.daily) : 1) : (pot > 0 ? s.available / pot : 0);
   // Inner ring: share of the whole month's budget still left.
   const monthRing = s.leftInMonth < 0 ? 1 : (s.finalBudget > 0 ? s.leftInMonth / s.finalBudget : 0);
-  const label = { safe: 'Safe', danger: 'Running low', debt: 'In debt' }[st];
+  const label = stateLabel(st);
   let sub;
-  if (notStarted) sub = 'Tracking starts on ' + state.start + '.';
-  else if (st === 'debt') sub = 'You\'re ' + rp(-s.available) + ' over. Tomorrow\'s ' + rp(s.daily) + ' pays it back first, leaving ' + rp(s.available + s.daily) + '.';
-  else if (st === 'danger') sub = 'Less than a third of today\'s ' + rp(pot) + ' left. Tomorrow adds ' + rp(s.daily) + '.';
-  else sub = rp(s.available) + ' left of today\'s ' + rp(pot) + '. Tomorrow adds ' + rp(s.daily) + '.';
+  if (notStarted) sub = L('Tracking starts on ' + state.start + '.', 'Mulai dihitung tanggal ' + state.start + '.');
+  else if (st === 'debt') sub = L("You're " + rp(-s.available) + " over. Tomorrow's " + rp(s.daily) + ' pays it back first, leaving ' + rp(s.available + s.daily) + '.',
+    'Kamu lebih ' + rp(-s.available) + '. Jatah besok ' + rp(s.daily) + ' dipakai menutupnya dulu, sisanya ' + rp(s.available + s.daily) + '.');
+  else if (st === 'danger') sub = L("Less than a third of today's " + rp(pot) + ' left. Tomorrow adds ' + rp(s.daily) + '.',
+    'Sisa kurang dari sepertiga uang hari ini (' + rp(pot) + '). Besok bertambah ' + rp(s.daily) + '.');
+  else sub = L(rp(s.available) + " left of today's " + rp(pot) + '. Tomorrow adds ' + rp(s.daily) + '.',
+    'Sisa ' + rp(s.available) + ' dari ' + rp(pot) + ' hari ini. Besok bertambah ' + rp(s.daily) + '.');
   const items = [...todays.map(itemHtml), ...todaysIn.map(extraHtml)];
 
   view.innerHTML = `
@@ -603,28 +665,28 @@ function renderToday(){
     <div class="gauge ${st} ${spinNext ? 'spin' : ''}">
       ${ringSvg(ring, st, monthRing, s.leftInMonth < 0)}
       <div class="center">
-        <div class="label">Available today</div>
+        <div class="label">${L('Available today', 'Sisa hari ini')}</div>
         <div class="big num" id="bigNum" style="font-size:${bigSize(rp(s.available))}">${rp(s.available)}</div>
         <span class="status"><i></i>${label}</span>
       </div>
     </div>
     <div class="legend">
-      <span><i style="background:${st === 'debt' ? 'var(--debt)' : st === 'danger' ? 'var(--danger)' : 'var(--safe)'}"></i>Today</span>
-      <span><i style="background:${s.leftInMonth < 0 ? 'var(--debt)' : 'var(--accent)'}"></i>${s.leftInMonth < 0 ? 'Month: ' + rp(-s.leftInMonth) + ' over budget' : 'Month: ' + rp(s.leftInMonth) + ' of ' + rp(s.finalBudget) + ' left'}</span>
+      <span><i style="background:${st === 'debt' ? 'var(--debt)' : st === 'danger' ? 'var(--danger)' : 'var(--safe)'}"></i>${L('Today', 'Hari ini')}</span>
+      <span><i style="background:${s.leftInMonth < 0 ? 'var(--debt)' : 'var(--accent)'}"></i>${s.leftInMonth < 0 ? L('Month: ' + rp(-s.leftInMonth) + ' over budget', 'Bulan ini: lebih ' + rp(-s.leftInMonth)) : L('Month: ' + rp(s.leftInMonth) + ' of ' + rp(s.finalBudget) + ' left', 'Bulan ini: sisa ' + rp(s.leftInMonth) + ' dari ' + rp(s.finalBudget))}</span>
     </div>
     <div class="sub">${sub}</div>
   </section>
 
   <section class="card">
-    <h2>Today</h2>
+    <h2>${L('Today', 'Hari ini')}</h2>
     <div class="rows">
-      <div class="row"><span class="k">Today's budget</span><span class="v">${rp(s.daily)}</span></div>
-      ${s.todayExtra ? `<div class="row"><span class="k">Extra money today</span><span class="v pos-t">+${rp(s.todayExtra)}</span></div>` : ''}
-      <div class="row"><span class="k">Spent today</span><span class="v">${rp(spentToday)}</span></div>
-      <div class="row total"><span class="k">Today on its own</span><span class="v ${todayLeft < 0 ? 'neg-t' : 'pos-t'}">${rp(todayLeft)}</span></div>
+      <div class="row"><span class="k">${L("Today's budget", 'Jatah hari ini')}</span><span class="v">${rp(s.daily)}</span></div>
+      ${s.todayExtra ? `<div class="row"><span class="k">${L('Extra money today', 'Uang tambahan hari ini')}</span><span class="v pos-t">+${rp(s.todayExtra)}</span></div>` : ''}
+      <div class="row"><span class="k">${L('Spent today', 'Terpakai hari ini')}</span><span class="v">${rp(spentToday)}</span></div>
+      <div class="row total"><span class="k">${L('Today on its own', 'Hari ini saja')}</span><span class="v ${todayLeft < 0 ? 'neg-t' : 'pos-t'}">${rp(todayLeft)}</span></div>
     </div>
     <div class="list" style="margin-top:8px">
-      ${items.length ? items.join('') : '<div class="empty">Nothing spent yet today.</div>'}
+      ${items.length ? items.join('') : '<div class="empty">' + L('Nothing spent yet today.', 'Belum ada pengeluaran hari ini.') + '</div>'}
     </div>
   </section>
 
@@ -632,16 +694,16 @@ function renderToday(){
     <h2>${monthName(ym)}</h2>
     <div class="rows">
       ${s.midStart
-        ? `<div class="row"><span class="k">Left when you started on the ${ord(s.firstDay)}</span><span class="v">${rp(s.monthly)}</span></div>
-           <div class="row"><span class="k">Recurring payments</span><span class="v muted">From ${monthOnly(idxYm(ymIdx(ym) + 1))}</span></div>`
-        : `<div class="row"><span class="k">Budget for the month${s.every > 1 ? `<br><small>${rp(s.amount)} ÷ ${s.every} months</small>` : ''}</span><span class="v">${rp(s.monthly)}</span></div>
-           <div class="row"><span class="k">Recurring payments</span><span class="v">${s.recTotal ? '−' + rp(s.recTotal) : rp(0)}</span></div>`}
-      ${s.extraTotal ? `<div class="row"><span class="k">Extra money</span><span class="v pos-t">+${rp(s.extraTotal)}</span></div>` : ''}
-      <div class="row total"><span class="k">Final budget for the month</span><span class="v ${s.finalBudget < 0 ? 'neg-t' : ''}">${rp(s.finalBudget)}</span></div>
-      <div class="row"><span class="k">Spent so far</span><span class="v">${rp(s.spentMonth)}</span></div>
-      <div class="row"><span class="k">Left in the month</span><span class="v ${s.leftInMonth < 0 ? 'neg-t' : 'pos-t'}">${rp(s.leftInMonth)}</span></div>
-      <div class="row"><span class="k">Your budget per day</span><span class="v">${rp(s.daily)}</span></div>
-      <div class="row"><span class="k">Recommended per day</span><span class="v">${rp(s.recommended)}</span></div>
+        ? `<div class="row"><span class="k">${L('Left when you started on the ' + ord(s.firstDay), 'Sisa saat mulai (tanggal ' + s.firstDay + ')')}</span><span class="v">${rp(s.monthly)}</span></div>
+           <div class="row"><span class="k">${L('Recurring payments', 'Tagihan rutin')}</span><span class="v muted">${L('From ', 'Mulai ')}${monthOnly(idxYm(ymIdx(ym) + 1))}</span></div>`
+        : `<div class="row"><span class="k">${L('Budget for the month', 'Anggaran bulan ini')}${s.every > 1 ? `<br><small>${rp(s.amount)} ÷ ${s.every} ${L('months', 'bulan')}</small>` : ''}</span><span class="v">${rp(s.monthly)}</span></div>
+           <div class="row"><span class="k">${L('Recurring payments', 'Tagihan rutin')}</span><span class="v">${s.recTotal ? '−' + rp(s.recTotal) : rp(0)}</span></div>`}
+      ${s.extraTotal ? `<div class="row"><span class="k">${L('Extra money', 'Uang tambahan')}</span><span class="v pos-t">+${rp(s.extraTotal)}</span></div>` : ''}
+      <div class="row total"><span class="k">${L('Final budget for the month', 'Total anggaran bulan ini')}</span><span class="v ${s.finalBudget < 0 ? 'neg-t' : ''}">${rp(s.finalBudget)}</span></div>
+      <div class="row"><span class="k">${L('Spent so far', 'Sudah terpakai')}</span><span class="v">${rp(s.spentMonth)}</span></div>
+      <div class="row"><span class="k">${L('Left in the month', 'Sisa bulan ini')}</span><span class="v ${s.leftInMonth < 0 ? 'neg-t' : 'pos-t'}">${rp(s.leftInMonth)}</span></div>
+      <div class="row"><span class="k">${L('Your budget per day', 'Jatah per hari')}</span><span class="v">${rp(s.daily)}</span></div>
+      <div class="row"><span class="k">${L('Recommended per day', 'Saran per hari')}</span><span class="v">${rp(s.recommended)}</span></div>
     </div>
   </section>
   `;
@@ -676,7 +738,7 @@ function ringSvg(v, st, m, mOver){
   const clamp = x => Math.max(0, Math.min(1, x || 0));
   v = clamp(v); m = clamp(m);
   // Draw at the previous values, then let CSS sweep them to the new ones.
-  const svg = `<svg viewBox="0 0 220 220" role="img" aria-label="Today: ${Math.round(v * 100)}% ${st === 'debt' ? 'of tomorrow already used' : 'left'}. Month: ${mOver ? 'over budget' : Math.round(m * 100) + '% left'}.">
+  const svg = `<svg viewBox="0 0 220 220" role="img" aria-label="${L('Today', 'Hari ini')}: ${Math.round(v * 100)}%. ${L('Month', 'Bulan ini')}: ${Math.round(m * 100)}%.">
     <circle class="track" cx="110" cy="110" r="${R}" fill="none" stroke-width="16"/>
     <circle class="arc" data-c="${C}" data-v="${v}" cx="110" cy="110" r="${R}" fill="none" stroke-width="16"
       stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - lastRing)}"/>
@@ -694,15 +756,16 @@ function ringSvg(v, st, m, mOver){
 const stClass = st => st === 'debt' ? 'neg-t' : st === 'danger' ? 'warn-t' : '';
 let newId = null;
 function itemHtml(e){
-  return `<div class="item ${e.id === newId ? 'new' : ''}"><div class="main"><div class="t">${esc(e.note || 'Spending')}</div></div>
+  return `<div class="item ${e.id === newId ? 'new' : ''}"><div class="main"><div class="t">${esc(e.note || L('Spending', 'Pengeluaran'))}</div></div>
     <div class="amt">${rp(e.amount)}</div>
-    <button type="button" class="x" data-act="del-spend" data-id="${e.id}" aria-label="Delete ${esc(e.note || 'spending')}">✕</button></div>`;
+    <button type="button" class="x" data-act="del-spend" data-id="${e.id}" aria-label="${L('Delete', 'Hapus')} ${esc(e.note || L('spending', 'pengeluaran'))}">✕</button></div>`;
 }
 function extraHtml(e){
-  const how = e.mode === 'spread' ? 'Spread over the rest of ' + monthOnly(e.date.slice(0, 7)) : 'Added to ' + (e.date === todayStr() ? 'today' : 'the ' + ord(+e.date.slice(8, 10)));
-  return `<div class="item ${e.id === newId ? 'new' : ''}"><div class="main"><div class="t">${esc(e.note || 'Money in')}</div><div class="s">${how}</div></div>
+  const how = e.mode === 'spread' ? L('Spread over the rest of ', 'Dibagi rata sampai akhir ') + monthOnly(e.date.slice(0, 7))
+    : e.date === todayStr() ? L('Added to today', 'Masuk ke hari ini') : L('Added to the ' + ord(+e.date.slice(8, 10)), 'Masuk ke tanggal ' + +e.date.slice(8, 10));
+  return `<div class="item ${e.id === newId ? 'new' : ''}"><div class="main"><div class="t">${esc(e.note || L('Money in', 'Uang masuk'))}</div><div class="s">${how}</div></div>
     <div class="amt in">+${rp(e.amount)}</div>
-    <button type="button" class="x" data-act="del-extra" data-id="${e.id}" aria-label="Delete ${esc(e.note || 'money in')}">✕</button></div>`;
+    <button type="button" class="x" data-act="del-extra" data-id="${e.id}" aria-label="${L('Delete', 'Hapus')} ${esc(e.note || L('money in', 'uang masuk'))}">✕</button></div>`;
 }
 
 function renderRecurring(){
@@ -712,11 +775,12 @@ function renderRecurring(){
   const avg = sum(state.recurring.filter(r => r.active !== false).map(r => r.amount / r.every));
   view.innerHTML = `
   <section class="card">
-    <h2>Recurring payments</h2>
-    <p class="muted small" style="margin:0 0 6px">Monthly ones come out of your budget on the 1st. Longer ones are either spread out, with a bit set aside every month, or taken all at once in the month they're due.</p>
+    <h2>${L('Recurring payments', 'Tagihan rutin')}</h2>
+    <p class="muted small" style="margin:0 0 6px">${L("Monthly ones come out of your budget on the 1st. Longer ones are either spread out, with a bit set aside every month, or taken all at once in the month they're due.",
+      'Yang bulanan diambil dari anggaranmu tiap tanggal 1. Yang lebih lama bisa dicicil (disisihkan sedikit tiap bulan) atau diambil sekaligus di bulan jatuh temponya.')}</p>
     <div class="rows">
-      <div class="row"><span class="k">Taken in ${monthName(ym)}</span><span class="v">${s.midStart ? '<span class="muted">Starts in ' + MONTHS[+next.slice(5, 7) - 1] + '</span>' : rp(s.recTotal)}</span></div>
-      <div class="row"><span class="k">Average per month</span><span class="v">${rp(avg)}</span></div>
+      <div class="row"><span class="k">${L('Taken in ', 'Diambil di ')}${monthName(ym)}</span><span class="v">${s.midStart ? '<span class="muted">' + L('Starts in ', 'Mulai ') + MONTHS[+next.slice(5, 7) - 1] + '</span>' : rp(s.recTotal)}</span></div>
+      <div class="row"><span class="k">${L('Average per month', 'Rata-rata per bulan')}</span><span class="v">${rp(avg)}</span></div>
     </div>
   </section>
   <section class="card">
@@ -725,17 +789,17 @@ function renderRecurring(){
         const due = dueIn(r, ym) && !s.midStart;
         const when = shortMonth(due ? ym : nextDueAfter(r, ym));
         const detail = isSpread(r)
-          ? everyLabel(r.every) + ' · ' + rp(perMonth(r)) + '/month set aside · due ' + when
-          : everyLabel(r.every) + (r.day ? ' · on the ' + ord(r.day) : '') + ' · next ' + when;
+          ? everyLabel(r.every) + ' · ' + rp(perMonth(r)) + L('/month set aside · due ', '/bulan disisihkan · jatuh tempo ') + when
+          : everyLabel(r.every) + (r.day ? L(' · on the ' + ord(r.day), ' · tanggal ' + r.day) : '') + L(' · next ', ' · berikutnya ') + when;
         return `<div class="item"><div class="main">
-          <div class="t">${esc(r.name)} ${r.active === false ? '<span class="pill warn">Paused</span>' : due ? '<span class="pill">Due this month</span>' : ''}</div>
+          <div class="t">${esc(r.name)} ${r.active === false ? '<span class="pill warn">' + L('Paused', 'Dijeda') + '</span>' : due ? '<span class="pill">' + L('Due this month', 'Jatuh tempo bulan ini') + '</span>' : ''}</div>
           <div class="s">${detail}</div>
         </div>
         <div class="amt">${rp(r.amount)}</div>
         <button type="button" class="x" data-act="edit-rec" data-id="${r.id}" aria-label="Edit ${esc(r.name)}">✎</button></div>`;
-      }).join('') : '<div class="empty">No recurring payments yet.</div>'}
+      }).join('') : '<div class="empty">' + L('No recurring payments yet.', 'Belum ada tagihan rutin.') + '</div>'}
     </div>
-    <button type="button" class="btn block" style="margin-top:12px" data-act="add-rec">+ Add recurring payment</button>
+    <button type="button" class="btn block" style="margin-top:12px" data-act="add-rec">${L('+ Add recurring payment', '+ Tambah tagihan rutin')}</button>
   </section>`;
 }
 
@@ -766,11 +830,11 @@ function renderHistory(){
       list.push(`<div class="day ${isCur && d === today ? 'today' : ''}">
         <button type="button" data-act="toggle-day" data-day="${ds}" aria-expanded="${openDay === ds}">
           <span class="d num">${d}<small>${wd}</small></span>
-          <span><span class="sp num">${dsp ? 'Spent ' + rp(dsp) : 'No spending'}${tracked ? '' : ' · before tracking'}</span><span class="bar"><i class="${dsp > give ? 'over' : ''}" style="width:${w}%"></i></span></span>
+          <span><span class="sp num">${dsp ? L('Spent ', 'Terpakai ') + rp(dsp) : L('No spending', 'Tidak ada pengeluaran')}${tracked ? '' : L(' · before tracking', ' · sebelum mulai')}</span><span class="bar"><i class="${dsp > give ? 'over' : ''}" style="width:${w}%"></i></span></span>
           <span class="bal ${stClass(moneyState(bal, s.dayDaily[d], bal + dsp))}">${rp(bal)}</span>
         </button>
-        ${openDay === ds ? `<div class="detail">${dayEntries.length || dayIn.length ? [...dayEntries.map(itemHtml), ...dayIn.map(extraHtml)].join('') : '<div class="empty">Nothing recorded.</div>'}
-          <button type="button" class="btn ghost sm" data-act="add-on" data-day="${ds}">+ Add to this day</button></div>` : ''}
+        ${openDay === ds ? `<div class="detail">${dayEntries.length || dayIn.length ? [...dayEntries.map(itemHtml), ...dayIn.map(extraHtml)].join('') : '<div class="empty">' + L('Nothing recorded.', 'Tidak ada catatan.') + '</div>'}
+          <button type="button" class="btn ghost sm" data-act="add-on" data-day="${ds}">${L('+ Add to this day', '+ Tambah di tanggal ini')}</button></div>` : ''}
       </div>`);
     }
     rows = list.reverse().join('');
@@ -778,31 +842,32 @@ function renderHistory(){
   view.innerHTML = `
   <section class="card">
     <div class="monthnav">
-      <button type="button" data-act="hist-prev" aria-label="Previous month" ${ym <= minYm ? 'disabled' : ''}>‹</button>
+      <button type="button" data-act="hist-prev" aria-label="${L('Previous month', 'Bulan sebelumnya')}" ${ym <= minYm ? 'disabled' : ''}>‹</button>
       <b>${monthName(ym)}</b>
-      <button type="button" data-act="hist-next" aria-label="Next month" ${ym >= curYm ? 'disabled' : ''}>›</button>
+      <button type="button" data-act="hist-next" aria-label="${L('Next month', 'Bulan berikutnya')}" ${ym >= curYm ? 'disabled' : ''}>›</button>
     </div>
     <div class="rows" style="margin-top:10px">
-      <div class="row"><span class="k">Final budget</span><span class="v">${rp(s.finalBudget)}</span></div>
-      <div class="row"><span class="k">Spent</span><span class="v">${rp(s.spentMonth)}</span></div>
-      ${s.extraTotal ? `<div class="row"><span class="k">Extra money</span><span class="v pos-t">+${rp(s.extraTotal)}</span></div>` : ''}
-      <div class="row"><span class="k">${isCur ? 'Given to you so far' : 'Given to you in total'}</span><span class="v">${rp(s.accrued)}</span></div>
-      <div class="row total"><span class="k">${isCur ? 'Available today' : 'Ended the month at'}</span><span class="v ${stClass(moneyState(s.available, s.daily)) || 'pos-t'}">${rp(s.available)}</span></div>
+      <div class="row"><span class="k">${L('Final budget', 'Total anggaran')}</span><span class="v">${rp(s.finalBudget)}</span></div>
+      <div class="row"><span class="k">${L('Spent', 'Terpakai')}</span><span class="v">${rp(s.spentMonth)}</span></div>
+      ${s.extraTotal ? `<div class="row"><span class="k">${L('Extra money', 'Uang tambahan')}</span><span class="v pos-t">+${rp(s.extraTotal)}</span></div>` : ''}
+      <div class="row"><span class="k">${isCur ? L('Given to you so far', 'Jatah sejauh ini') : L('Given to you in total', 'Total jatah')}</span><span class="v">${rp(s.accrued)}</span></div>
+      <div class="row total"><span class="k">${isCur ? L('Available today', 'Sisa hari ini') : L('Ended the month at', 'Akhir bulan')}</span><span class="v ${stClass(moneyState(s.available, s.daily)) || 'pos-t'}">${rp(s.available)}</span></div>
     </div>
   </section>
   <section class="card">
-    <div class="row" style="padding-top:0"><span class="label">Day</span><span class="label">Balance after the day</span></div>
-    <div class="days">${rows || '<div class="empty">Nothing tracked in this month.</div>'}</div>
+    <div class="row" style="padding-top:0"><span class="label">${L('Day', 'Tanggal')}</span><span class="label">${L('Balance after the day', 'Saldo akhir hari')}</span></div>
+    <div class="days">${rows || '<div class="empty">' + L('Nothing tracked in this month.', 'Belum ada catatan di bulan ini.') + '</div>'}</div>
   </section>`;
 }
 
 const EVERY_PRESETS = [[1, 'Every month'], [3, 'Every 3 months'], [6, 'Every 6 months'], [12, 'Every year']];
 function everyChips(name, cur){
-  return `<div class="chips">${EVERY_PRESETS.map(([n, l]) => `<button type="button" class="chip" data-act="${name}" data-n="${n}" aria-pressed="${cur === n}">${l}</button>`).join('')}</div>`;
+  return `<div class="chips">${EVERY_PRESETS.map(([n]) => `<button type="button" class="chip" data-act="${name}" data-n="${n}" aria-pressed="${cur === n}">${everyLabel(n)}</button>`).join('')}</div>`;
 }
 function perMonthText(amount, every){
   if (!amount) return '';
-  return every === 1 ? 'That\'s ' + rp(amount) + ' a month.' : 'That\'s ' + rp(Math.floor(amount / every)) + ' a month, split over ' + every + ' months.';
+  return every === 1 ? L("That's " + rp(amount) + ' a month.', 'Jadi ' + rp(amount) + ' per bulan.')
+    : L("That's " + rp(Math.floor(amount / every)) + ' a month, split over ' + every + ' months.', 'Jadi ' + rp(Math.floor(amount / every)) + ' per bulan, dibagi ' + every + ' bulan.');
 }
 function renderSetup(){
   const t = todayStr(), ym = t.slice(0, 7), next = idxYm(ymIdx(ym) + 1);
@@ -814,39 +879,48 @@ function renderSetup(){
   view.innerHTML = `
   <form class="form" id="setupForm" style="gap:12px">
   <section class="card form">
-    <h2 style="margin:0">Your budget</h2>
-    ${amountField('fAmt', 'How much you get', amount)}
-    <div class="field"><label>How often</label>
+    <h2 style="margin:0">${L('Your budget', 'Anggaranmu')}</h2>
+    ${amountField('fAmt', L('How much you get', 'Berapa yang kamu dapat'), amount)}
+    <div class="field"><label>${L('How often', 'Seberapa sering')}</label>
       ${everyChips('set-every', every)}
-      <div class="two" style="align-items:center"><label for="fEvery" class="small muted">Or every N months</label><input class="inp num" id="fEvery" type="number" min="1" max="60" value="${every}"></div>
+      <div class="two" style="align-items:center"><label for="fEvery" class="small muted">${L('Or every N months', 'Atau tiap N bulan')}</label><input class="inp num" id="fEvery" type="number" min="1" max="60" value="${every}"></div>
       <span class="calc" id="fCalc">${perMonthText(amount, every)}</span>
     </div>
     ${s.midStart ? `
-      ${amountField('fDaily', 'Daily budget for the rest of ' + curM, dailyAt(state, t), 'Recommended: ' + rp(s.recommended) + ' (' + rp(s.baseFinal) + ' left ÷ ' + s.trackDays + ' days). Changes apply from today.')}
-      ${amountField('fDailyNext', 'Daily budget from ' + nextM + ' 1st', dailyAt(state, next + '-01'))}
+      ${amountField('fDaily', L('Daily budget for the rest of ' + curM, 'Jatah harian sampai akhir ' + curM), dailyAt(state, t),
+        L('Recommended: ' + rp(s.recommended) + ' (' + rp(s.baseFinal) + ' left ÷ ' + s.trackDays + ' days). Changes apply from today.',
+          'Saran: ' + rp(s.recommended) + ' (sisa ' + rp(s.baseFinal) + ' ÷ ' + s.trackDays + ' hari). Perubahan berlaku mulai hari ini.'))}
+      ${amountField('fDailyNext', L('Daily budget from ' + nextM + ' 1st', 'Jatah harian mulai 1 ' + nextM), dailyAt(state, next + '-01'))}
       <span class="hint" id="fRecHint" style="margin-top:-8px"></span>` : `
-      ${amountField('fDaily', 'Daily budget', dailyAt(state, t), 'Changes apply from today. Days before today keep their budget.')}
+      ${amountField('fDaily', L('Daily budget', 'Jatah harian'), dailyAt(state, t), L('Changes apply from today. Days before today keep their budget.', 'Perubahan berlaku mulai hari ini. Hari-hari sebelumnya tetap.'))}
       <span class="hint" id="fRecHint" style="margin-top:-8px"></span>`}
   </section>
   ${firstMonthNow ? `<section class="card form">
-    <h2 style="margin:0">Your first month</h2>
-    <div class="field"><label for="fStart">Started on</label>
+    <h2 style="margin:0">${L('Your first month', 'Bulan pertamamu')}</h2>
+    <div class="field"><label for="fStart">${L('Started on', 'Mulai tanggal')}</label>
       <input class="inp" id="fStart" type="date" value="${state.start}"></div>
     <div class="field" id="fLeftWrap" ${startDay > 1 ? '' : 'hidden'}>
-      ${amountField('fLeft', 'Left for that month when you started', state.startLeft || 0)}
-      <span class="hint">That amount is your whole budget until the month ends. Leave it empty to use your normal budget instead.</span>
+      ${amountField('fLeft', L('Left for that month when you started', 'Sisa bulan itu saat mulai'), state.startLeft || 0)}
+      <span class="hint">${L('That amount is your whole budget until the month ends. Leave it empty to use your normal budget instead.', 'Jumlah itu jadi seluruh anggaranmu sampai akhir bulan. Kosongkan untuk pakai anggaran biasa.')}</span>
     </div>
   </section>` : ''}
-  <button class="btn block" type="submit">Save</button>
-  <button type="button" class="btn ghost block" data-act="redo-setup">Go through the setup again</button>
+  <button class="btn block" type="submit">${L('Save', 'Simpan')}</button>
+  <button type="button" class="btn ghost block" data-act="redo-setup">${L('Go through the setup again', 'Ulangi pengaturan awal')}</button>
   </form>
+  <section class="card form" style="margin-top:12px">
+    <h2 style="margin:0">${L('Look and language', 'Tampilan dan bahasa')}</h2>
+    <div class="field"><label>${L('Theme', 'Tema')}</label>
+      <div class="chips">${[['system', L('Same as phone', 'Ikuti HP')], ['light', L('Light', 'Terang')], ['dark', L('Dark', 'Gelap')]].map(([v, l]) =>
+        `<button type="button" class="chip" data-act="set-theme" data-v="${v}" aria-pressed="${(prefs.theme || 'system') === v}">${l}</button>`).join('')}</div></div>
+    <div class="field"><label>${L('Language', 'Bahasa')}</label>${langChips()}</div>
+  </section>
   <section class="card" style="margin-top:12px">
-    <h2>Your data</h2>
-    <p class="muted small" style="margin:0 0 12px">Everything stays in this browser on this phone. Nothing is sent anywhere, so keep a backup in your notes now and then.</p>
+    <h2>${L('Your data', 'Datamu')}</h2>
+    <p class="muted small" style="margin:0 0 12px">${L('Everything stays in this browser on this phone. Nothing is sent anywhere, so keep a backup in your notes now and then.', 'Semua tersimpan di HP ini. Tidak ada yang dikirim ke mana pun, jadi sesekali simpan cadangan di catatanmu.')}</p>
     <div class="btnrow">
-      <button type="button" class="btn ghost sm" data-act="copy-backup">Copy backup</button>
-      <button type="button" class="btn ghost sm" data-act="import">Restore backup</button>
-      <button type="button" class="btn ghost sm" data-act="erase" style="color:var(--debt-ink)">Erase everything</button>
+      <button type="button" class="btn ghost sm" data-act="copy-backup">${L('Copy backup', 'Salin cadangan')}</button>
+      <button type="button" class="btn ghost sm" data-act="import">${L('Restore backup', 'Pulihkan cadangan')}</button>
+      <button type="button" class="btn ghost sm" data-act="erase" style="color:var(--debt-ink)">${L('Erase everything', 'Hapus semua')}</button>
     </div>
   </section>
   ${recentChangesCard()}`;
@@ -861,8 +935,9 @@ function renderSetup(){
     const tmp = { ...state, months: { [target]: { amount: a, every: e, daily: 0 } }, start: s.midStart ? state.start : ym + '-01', startLeft: s.midStart ? state.startLeft : null };
     const r = summary(tmp, target, 1);
     const hint = $('#fRecHint');
-    if (hint) hint.innerHTML = 'Recommended: ' + rp(r.recommended) + ' (' + rp(r.monthly) + ' − ' + rp(r.recTotal) + ' recurring ÷ ' + r.days + ' days). '
-      + `<button type="button" class="btn ghost sm" data-act="use-rec" data-v="${r.recommended}" style="margin-top:6px">Use ${rp(r.recommended)}</button>`;
+    if (hint) hint.innerHTML = L('Recommended: ' + rp(r.recommended) + ' (' + rp(r.monthly) + ' − ' + rp(r.recTotal) + ' recurring ÷ ' + r.days + ' days). ',
+        'Saran: ' + rp(r.recommended) + ' (' + rp(r.monthly) + ' − ' + rp(r.recTotal) + ' tagihan ÷ ' + r.days + ' hari). ')
+      + `<button type="button" class="btn ghost sm" data-act="use-rec" data-v="${r.recommended}" style="margin-top:6px">${L('Use', 'Pakai')} ${rp(r.recommended)}</button>`;
   };
   $('#fAmt').addEventListener('input', updateRec);
   fEvery.addEventListener('input', updateRec);
@@ -874,7 +949,7 @@ function renderSetup(){
     const amt = parseAmount($('#fAmt').value), ev = Math.max(1, Math.min(60, parseInt(fEvery.value, 10) || 1));
     const daily = parseAmount($('#fDaily').value);
     const wasMid = s.midStart, dailyNext = wasMid ? parseAmount($('#fDailyNext').value) : null;
-    checkpoint('Changed your budget');
+    checkpoint(L('Changed your budget', 'Mengubah anggaran'));
     for (const k of Object.keys(state.months)) if (k > ym) delete state.months[k];
     state.months[ym] = { amount: amt, every: ev, daily };
     if (wasMid) state.months[next] = { amount: amt, every: ev, daily: dailyNext };
@@ -886,7 +961,7 @@ function renderSetup(){
       if (/^\d{4}-\d{2}-\d{2}$/.test(st)) state.start = st;
       state.startLeft = (+state.start.slice(8, 10) > 1 && $('#fLeft').value.trim() !== '') ? parseAmount($('#fLeft').value) : null;
     }
-    state.example = false; save(); toast('Saved'); render();
+    state.example = false; save(); toast(L('Saved', 'Tersimpan')); render();
   });
 }
 let setupUpdateRec = null;
@@ -929,20 +1004,20 @@ function wireAmount(id){
 }
 
 function addTabs(kind){
-  return `<div class="seg" role="tablist" aria-label="What are you adding?">
-    <button type="button" role="tab" data-act="add-kind" data-kind="spend" aria-pressed="${kind === 'spend'}" aria-selected="${kind === 'spend'}">Spending</button>
-    <button type="button" role="tab" data-act="add-kind" data-kind="in" aria-pressed="${kind === 'in'}" aria-selected="${kind === 'in'}">Money in</button></div>`;
+  return `<div class="seg" role="tablist" aria-label="${L('What are you adding?', 'Mau menambah apa?')}">
+    <button type="button" role="tab" data-act="add-kind" data-kind="spend" aria-pressed="${kind === 'spend'}" aria-selected="${kind === 'spend'}">${L('Spending', 'Pengeluaran')}</button>
+    <button type="button" role="tab" data-act="add-kind" data-kind="in" aria-pressed="${kind === 'in'}" aria-selected="${kind === 'in'}">${L('Money in', 'Uang masuk')}</button></div>`;
 }
 function openAddSpend(date, kind){
   const d = date || todayStr();
   if (kind === 'in') return openMoneyIn(d);
-  openSheet(addTabs('spend') + `<h3 id="sheetTitle" class="sr-only">Add spending</h3>
+  openSheet(addTabs('spend') + `<h3 id="sheetTitle" class="sr-only">${L('Add spending', 'Tambah pengeluaran')}</h3>
   <form class="form" id="spForm">
-    ${amountField('spAmt', 'Amount', 0)}
+    ${amountField('spAmt', L('Amount', 'Jumlah'), 0)}
     <div class="chips">${[2000, 5000, 10000, 15000, 20000, 50000].map(v => `<button type="button" class="chip" data-add="${v}">+${v / 1000}k</button>`).join('')}</div>
-    <div class="field"><label for="spNote">What was it?</label><input class="inp" id="spNote" placeholder="Nasi goreng, Gojek, coffee…" maxlength="60" autocomplete="off"></div>
-    <div class="field"><label for="spDate">Date</label><input class="inp" type="date" id="spDate" value="${d}" max="${todayStr()}"></div>
-    <div class="two"><button type="button" class="btn ghost" data-act="close">Cancel</button><button class="btn" type="submit">Add</button></div>
+    <div class="field"><label for="spNote">${L('What was it?', 'Untuk apa?')}</label><input class="inp" id="spNote" placeholder="${L('Nasi goreng, Gojek, coffee…', 'Nasi goreng, Gojek, kopi…')}" maxlength="60" autocomplete="off"></div>
+    <div class="field"><label for="spDate">${L('Date', 'Tanggal')}</label><input class="inp" type="date" id="spDate" value="${d}" max="${todayStr()}"></div>
+    <div class="two"><button type="button" class="btn ghost" data-act="close">${L('Cancel', 'Batal')}</button><button class="btn" type="submit">${L('Add', 'Tambah')}</button></div>
   </form>`, () => {
     wireAmount('spAmt');
     const a = $('#spAmt');
@@ -952,12 +1027,12 @@ function openAddSpend(date, kind){
     $('#spForm').addEventListener('submit', e => {
       e.preventDefault();
       const amount = parseAmount(a.value);
-      if (!amount) return fieldError('spAmt', 'Enter an amount above zero');
+      if (!amount) return fieldError('spAmt', L('Enter an amount above zero', 'Masukkan jumlah lebih dari nol'));
       const date = $('#spDate').value || todayStr(), note = $('#spNote').value.trim();
-      checkpoint('Added ' + rp(amount) + ' spending' + (note ? ' (' + note + ')' : ''));
+      checkpoint(L('Added ' + rp(amount) + ' spending', 'Menambah pengeluaran ' + rp(amount)) + (note ? ' (' + note + ')' : ''));
       newId = uid();
       state.spend.push({ id: newId, date, amount, note });
-      save(); closeSheet(); render(); newId = null; toast('Added ' + rp(amount));
+      save(); closeSheet(); render(); newId = null; toast(L('Added ' + rp(amount), rp(amount) + ' ditambahkan'));
     });
     setTimeout(() => a.focus(), 60);
   });
@@ -966,34 +1041,35 @@ function openAddSpend(date, kind){
 // and show what each choice means in rupiah before saving.
 function openMoneyIn(d){
   let mode = 'spread';
-  openSheet(addTabs('in') + `<h3 id="sheetTitle" class="sr-only">Add money</h3>
+  openSheet(addTabs('in') + `<h3 id="sheetTitle" class="sr-only">${L('Add money', 'Tambah uang')}</h3>
   <form class="form" id="inForm">
-    ${amountField('inAmt', 'Amount', 0)}
-    <div class="field"><label for="inNote">Where's it from?</label><input class="inp" id="inNote" placeholder="From mom, freelance, refund…" maxlength="60" autocomplete="off"></div>
-    <div class="field"><label for="inDate">Date</label><input class="inp" type="date" id="inDate" value="${d}" max="${todayStr()}"></div>
-    <div class="field"><label>What should happen to it?</label>
+    ${amountField('inAmt', L('Amount', 'Jumlah'), 0)}
+    <div class="field"><label for="inNote">${L("Where's it from?", 'Dari mana?')}</label><input class="inp" id="inNote" placeholder="${L('From mom, freelance, refund…', 'Dari ibu, freelance, refund…')}" maxlength="60" autocomplete="off"></div>
+    <div class="field"><label for="inDate">${L('Date', 'Tanggal')}</label><input class="inp" type="date" id="inDate" value="${d}" max="${todayStr()}"></div>
+    <div class="field"><label>${L('What should happen to it?', 'Mau diapakan?')}</label>
       <div class="choice">
         <button type="button" class="opt" data-mode="spread" aria-pressed="true"><b id="inSpreadT"></b><span id="inSpreadS"></span></button>
         <button type="button" class="opt" data-mode="today" aria-pressed="false"><b id="inTodayT"></b><span id="inTodayS"></span></button>
       </div></div>
-    <div class="two"><button type="button" class="btn ghost" data-act="close">Cancel</button><button class="btn" type="submit">Add money</button></div>
+    <div class="two"><button type="button" class="btn ghost" data-act="close">${L('Cancel', 'Batal')}</button><button class="btn" type="submit">${L('Add money', 'Tambah uang')}</button></div>
   </form>`, () => {
     wireAmount('inAmt');
     const a = $('#inAmt'), dt = $('#inDate');
     const update = () => {
       const amt = parseAmount(a.value), date = dt.value || todayStr(), ym = date.slice(0, 7), dn = +date.slice(8, 10);
       const days = daysIn(ym), n = days - dn + 1, isToday = date === todayStr();
-      $('#inSpreadT').textContent = 'Spread over the rest of ' + monthOnly(ym);
+      $('#inSpreadT').textContent = L('Spread over the rest of ', 'Bagi rata sampai akhir ') + monthOnly(ym);
       $('#inSpreadS').textContent = amt
-        ? '+' + rp(Math.floor(amt / n)) + ' a day for ' + n + (n === 1 ? ' day' : ' days') + ', through the ' + ord(days) + '.'
-        : 'Shared out evenly over the ' + n + (n === 1 ? ' day' : ' days') + ' left this month.';
-      $('#inTodayT').textContent = isToday ? 'Add it all to today' : 'Add it all to the ' + ord(dn);
+        ? L('+' + rp(Math.floor(amt / n)) + ' a day for ' + n + (n === 1 ? ' day' : ' days') + ', through the ' + ord(days) + '.',
+            '+' + rp(Math.floor(amt / n)) + ' per hari selama ' + n + ' hari, sampai tanggal ' + days + '.')
+        : L('Shared out evenly over the ' + n + (n === 1 ? ' day' : ' days') + ' left this month.', 'Dibagi rata ke ' + n + ' hari tersisa bulan ini.');
+      $('#inTodayT').textContent = isToday ? L('Add it all to today', 'Masukkan semua ke hari ini') : L('Add it all to the ' + ord(dn), 'Masukkan semua ke tanggal ' + dn);
       if (isToday){
         const av = summary(state, ym, dn).available;
-        $('#inTodayS').textContent = !amt ? 'Ready to spend right away. Whatever you don\'t use carries over.'
-          : av < 0 ? 'Pays back your ' + rp(-av) + ' debt first, leaving ' + rp(av + amt) + ' for today.'
-          : 'You\'ll have ' + rp(av + amt) + ' available today.';
-      } else $('#inTodayS').textContent = 'It lands on that day, and whatever you didn\'t use carries over to today.';
+        $('#inTodayS').textContent = !amt ? L("Ready to spend right away. Whatever you don't use carries over.", 'Bisa langsung dipakai. Sisanya terbawa ke hari berikutnya.')
+          : av < 0 ? L('Pays back your ' + rp(-av) + ' debt first, leaving ' + rp(av + amt) + ' for today.', 'Menutup minus ' + rp(-av) + ' dulu, sisanya ' + rp(av + amt) + ' untuk hari ini.')
+          : L("You'll have " + rp(av + amt) + ' available today.', 'Sisa hari ini jadi ' + rp(av + amt) + '.');
+      } else $('#inTodayS').textContent = L("It lands on that day, and whatever you didn't use carries over to today.", 'Masuk ke tanggal itu, dan sisanya terbawa sampai hari ini.');
     };
     sheet.querySelectorAll('.opt[data-mode]').forEach(o => o.addEventListener('click', () => {
       mode = o.dataset.mode;
@@ -1003,14 +1079,15 @@ function openMoneyIn(d){
     $('#inForm').addEventListener('submit', e => {
       e.preventDefault();
       const amount = parseAmount(a.value);
-      if (!amount) return fieldError('inAmt', 'Enter an amount above zero');
+      if (!amount) return fieldError('inAmt', L('Enter an amount above zero', 'Masukkan jumlah lebih dari nol'));
       const date = dt.value || todayStr(), note = $('#inNote').value.trim();
-      checkpoint('Added ' + rp(amount) + ' money in' + (note ? ' (' + note + ')' : ''));
+      checkpoint(L('Added ' + rp(amount) + ' money in', 'Menambah uang masuk ' + rp(amount)) + (note ? ' (' + note + ')' : ''));
       newId = uid();
       if (!state.extra) state.extra = [];
       state.extra.push({ id: newId, date, amount, note, mode });
       save(); closeSheet(); render(); newId = null;
-      toast(mode === 'spread' ? rp(amount) + ' spread over the rest of the month' : 'Added ' + rp(amount) + (date === todayStr() ? ' to today' : ''));
+      toast(mode === 'spread' ? L(rp(amount) + ' spread over the rest of the month', rp(amount) + ' dibagi rata sampai akhir bulan')
+        : L('Added ' + rp(amount) + (date === todayStr() ? ' to today' : ''), rp(amount) + (date === todayStr() ? ' masuk ke hari ini' : ' ditambahkan')));
     });
     setTimeout(() => a.focus(), 60);
   });
@@ -1018,41 +1095,42 @@ function openMoneyIn(d){
 
 // Common payments for the quick picks. No prices: they differ per plan and change over time.
 const REC_PRESETS = [
-  { name: 'Kos rent', every: 1 }, { name: 'Phone credit', every: 1 }, { name: 'Home internet', every: 1 },
-  { name: 'Spotify', every: 1 }, { name: 'Netflix', every: 1 }, { name: 'YouTube Premium', every: 1 },
-  { name: 'Cloud storage', every: 1 }, { name: 'Gym', every: 1 }, { name: 'Tuition (UKT)', every: 6 }
+  { name: ['Kos rent', 'Uang kos'], every: 1 }, { name: ['Phone credit', 'Pulsa'], every: 1 }, { name: ['Home internet', 'Internet rumah'], every: 1 },
+  { name: ['Spotify', 'Spotify'], every: 1 }, { name: ['Netflix', 'Netflix'], every: 1 }, { name: ['YouTube Premium', 'YouTube Premium'], every: 1 },
+  { name: ['Cloud storage', 'Penyimpanan cloud'], every: 1 }, { name: ['Gym', 'Gym'], every: 1 }, { name: ['Tuition (UKT)', 'UKT'], every: 6 }
 ];
-const unusedPresets = () => REC_PRESETS.map((p, i) => ({ ...p, i })).filter(p => !state.recurring.some(r => r.name.trim().toLowerCase() === p.name.toLowerCase()));
+const presetName = p => L(p.name[0], p.name[1]);
+const unusedPresets = () => REC_PRESETS.map((p, i) => ({ ...p, i })).filter(p => !state.recurring.some(r => p.name.some(n => r.name.trim().toLowerCase() === n.toLowerCase())));
 function presetChips(act){
   const list = unusedPresets();
-  return list.length ? `<div class="chips">${list.map(p => `<button type="button" class="chip" data-act="${act}" data-i="${p.i}">+ ${p.name}</button>`).join('')}</div>` : '';
+  return list.length ? `<div class="chips">${list.map(p => `<button type="button" class="chip" data-act="${act}" data-i="${p.i}">+ ${presetName(p)}</button>`).join('')}</div>` : '';
 }
 function openRec(id, preset){
   const r = id ? state.recurring.find(x => x.id === id) : null;
   const ym = todayStr().slice(0, 7);
   const every = r ? r.every : (preset && preset.every) || 1;
-  const presets = [[1, 'Monthly'], [2, '2 months'], [3, '3 months'], [6, '6 months'], [12, 'Yearly']];
-  openSheet(`<h3 id="sheetTitle">${r ? 'Edit' : 'Add'} recurring payment</h3>
+  const presets = [[1, L('Monthly', 'Bulanan')], [2, L('2 months', '2 bulan')], [3, L('3 months', '3 bulan')], [6, L('6 months', '6 bulan')], [12, L('Yearly', 'Tahunan')]];
+  openSheet(`<h3 id="sheetTitle">${r ? L('Edit recurring payment', 'Ubah tagihan rutin') : L('Add recurring payment', 'Tambah tagihan rutin')}</h3>
   <form class="form" id="recForm">
-    ${!r && !preset && unusedPresets().length ? `<div class="field"><label>Quick pick</label>${presetChips('rec-preset')}</div>` : ''}
-    <div class="field"><label for="rName">Name</label><input class="inp" id="rName" value="${r ? esc(r.name) : preset ? esc(preset.name) : ''}" placeholder="Claude, Spotify, kos rent…" maxlength="40" autocomplete="off" required></div>
-    ${amountField('rAmt', 'Amount each time', r ? r.amount : 0)}
-    <div class="field"><label>How often</label>
+    ${!r && !preset && unusedPresets().length ? `<div class="field"><label>${L('Quick pick', 'Pilih cepat')}</label>${presetChips('rec-preset')}</div>` : ''}
+    <div class="field"><label for="rName">${L('Name', 'Nama')}</label><input class="inp" id="rName" value="${r ? esc(r.name) : preset ? esc(presetName(preset)) : ''}" placeholder="${L('Claude, Spotify, kos rent…', 'Claude, Spotify, kos…')}" maxlength="40" autocomplete="off" required></div>
+    ${amountField('rAmt', L('Amount each time', 'Jumlah tiap kali'), r ? r.amount : 0)}
+    <div class="field"><label>${L('How often', 'Seberapa sering')}</label>
       <div class="chips" id="rEveryChips">${presets.map(([n, l]) => `<button type="button" class="chip" data-every="${n}" aria-pressed="${n === every}">${l}</button>`).join('')}</div>
-      <div class="two" style="align-items:center"><label for="rEvery" class="small muted">Or every N months</label><input class="inp num" id="rEvery" type="number" min="1" max="60" value="${every}"></div>
+      <div class="two" style="align-items:center"><label for="rEvery" class="small muted">${L('Or every N months', 'Atau tiap N bulan')}</label><input class="inp num" id="rEvery" type="number" min="1" max="60" value="${every}"></div>
     </div>
     <label class="switch" id="rSpreadRow" ${every > 1 ? '' : 'hidden'}>
       <input type="checkbox" id="rSpread" ${!r || r.spread !== false ? 'checked' : ''}>
-      <span><b>Spread it out</b><br><span class="muted small" id="rSpreadHint"></span></span>
+      <span><b>${L('Spread it out', 'Cicil per bulan')}</b><br><span class="muted small" id="rSpreadHint"></span></span>
     </label>
     <div class="two">
-      <div class="field"><label for="rStart">First month</label><input class="inp" id="rStart" type="month" value="${r ? r.start : ym}"></div>
-      <div class="field"><label for="rDay">Bills on day</label><input class="inp num" id="rDay" type="number" min="1" max="31" value="${r && r.day ? r.day : 1}"></div>
+      <div class="field"><label for="rStart">${L('First month', 'Bulan pertama')}</label><input class="inp" id="rStart" type="month" value="${r ? r.start : ym}"></div>
+      <div class="field"><label for="rDay">${L('Bills on day', 'Ditagih tanggal')}</label><input class="inp num" id="rDay" type="number" min="1" max="31" value="${r && r.day ? r.day : 1}"></div>
     </div>
     <span class="hint muted small" id="rWhenHint"></span>
-    ${r ? `<label class="small" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="rActive" ${r.active === false ? '' : 'checked'}> Active</label>` : ''}
-    <div class="two"><button type="button" class="btn ghost" data-act="close">Cancel</button><button class="btn" type="submit">Save</button></div>
-    ${r ? `<button type="button" class="btn ghost block" style="color:var(--debt-ink)" data-act="del-rec" data-id="${r.id}">Delete this payment</button>` : ''}
+    ${r ? `<label class="small" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="rActive" ${r.active === false ? '' : 'checked'}> ${L('Active', 'Aktif')}</label>` : ''}
+    <div class="two"><button type="button" class="btn ghost" data-act="close">${L('Cancel', 'Batal')}</button><button class="btn" type="submit">${L('Save', 'Simpan')}</button></div>
+    ${r ? `<button type="button" class="btn ghost block" style="color:var(--debt-ink)" data-act="del-rec" data-id="${r.id}">${L('Delete this payment', 'Hapus tagihan ini')}</button>` : ''}
   </form>`, () => {
     wireAmount('rAmt');
     if (preset) setTimeout(() => $('#rAmt').focus(), 60);
@@ -1061,8 +1139,10 @@ function openRec(id, preset){
       sheet.querySelectorAll('[data-every]').forEach(c => c.setAttribute('aria-pressed', String(+c.dataset.every === +ev.value)));
       const n = Math.max(1, parseInt(ev.value, 10) || 1), amt = parseAmount($('#rAmt').value), spread = $('#rSpread').checked;
       $('#rSpreadRow').hidden = n === 1;
-      $('#rSpreadHint').textContent = amt ? 'Set aside ' + rp(Math.ceil(amt / n)) + ' every month instead of taking ' + rp(amt) + ' at once.' : 'Set aside a bit every month instead of taking it all at once.';
-      $('#rWhenHint').textContent = n > 1 && spread ? 'A share comes out of your budget on the 1st of every month, so it\'s covered by the time it\'s due.' : 'Taken from your budget on the 1st of the month it\'s due, whichever day it actually bills.';
+      $('#rSpreadHint').textContent = amt ? L('Set aside ' + rp(Math.ceil(amt / n)) + ' every month instead of taking ' + rp(amt) + ' at once.', 'Sisihkan ' + rp(Math.ceil(amt / n)) + ' tiap bulan, bukan ' + rp(amt) + ' sekaligus.')
+        : L('Set aside a bit every month instead of taking it all at once.', 'Sisihkan sedikit tiap bulan, bukan sekaligus.');
+      $('#rWhenHint').textContent = n > 1 && spread ? L("A share comes out of your budget on the 1st of every month, so it's covered by the time it's due.", 'Sebagian diambil dari anggaran tiap tanggal 1, jadi sudah tertutup saat jatuh tempo.')
+        : L("Taken from your budget on the 1st of the month it's due, whichever day it actually bills.", 'Diambil dari anggaran tanggal 1 di bulan jatuh temponya, apa pun tanggal tagihannya.');
     };
     sheet.querySelectorAll('[data-every]').forEach(c => c.addEventListener('click', () => { ev.value = c.dataset.every; sync(); }));
     ev.addEventListener('input', sync);
@@ -1074,11 +1154,11 @@ function openRec(id, preset){
       const amount = parseAmount($('#rAmt').value);
       const name = $('#rName').value.trim();
       if (!name){ $('#rName').focus(); return; }
-      if (!amount) return fieldError('rAmt', 'Enter an amount above zero');
+      if (!amount) return fieldError('rAmt', L('Enter an amount above zero', 'Masukkan jumlah lebih dari nol'));
       const obj = { name, amount, every: Math.max(1, Math.min(60, parseInt(ev.value, 10) || 1)),
         start: $('#rStart').value || ym, day: Math.max(1, Math.min(31, parseInt($('#rDay').value, 10) || 1)),
         active: r ? $('#rActive').checked : true, spread: $('#rSpread').checked };
-      checkpoint((r ? 'Edited ' : 'Added ') + obj.name);
+      checkpoint((r ? L('Edited ', 'Mengubah ') : L('Added ', 'Menambah ')) + obj.name);
       if (r) Object.assign(r, obj); else state.recurring.push({ id: uid(), ...obj });
       state.example = false; save(); closeSheet(); render(); renderOnboard();
     });
@@ -1086,13 +1166,13 @@ function openRec(id, preset){
 }
 
 function openImport(){
-  openSheet(`<h3 id="sheetTitle">Restore backup</h3>
+  openSheet(`<h3 id="sheetTitle">${L('Restore backup', 'Pulihkan cadangan')}</h3>
   <form class="form" id="impForm">
-    <div class="field"><label for="impText">Paste your backup text</label><textarea class="inp" id="impText" placeholder='{"v":1, ...}'></textarea></div>
-    <div class="field"><label for="impFile">Or pick a backup file</label><input id="impFile" type="file" accept=".json,.txt,application/json,text/plain"></div>
+    <div class="field"><label for="impText">${L('Paste your backup text', 'Tempel teks cadanganmu')}</label><textarea class="inp" id="impText" placeholder='{"v":1, ...}'></textarea></div>
+    <div class="field"><label for="impFile">${L('Or pick a backup file', 'Atau pilih file cadangan')}</label><input id="impFile" type="file" accept=".json,.txt,application/json,text/plain"></div>
     <span class="hint small" id="impErr" style="color:var(--debt-ink)"></span>
-    <p class="muted small" style="margin:0">This replaces everything currently in the app.</p>
-    <div class="two"><button type="button" class="btn ghost" data-act="close">Cancel</button><button class="btn" type="submit">Restore</button></div>
+    <p class="muted small" style="margin:0">${L('This replaces everything currently in the app.', 'Ini akan mengganti semua isi aplikasi sekarang.')}</p>
+    <div class="two"><button type="button" class="btn ghost" data-act="close">${L('Cancel', 'Batal')}</button><button class="btn" type="submit">${L('Restore', 'Pulihkan')}</button></div>
   </form>`, () => {
     $('#impFile').addEventListener('change', async e => { const f = e.target.files[0]; if (f) $('#impText').value = await f.text(); });
     $('#impForm').addEventListener('submit', e => {
@@ -1100,26 +1180,26 @@ function openImport(){
       try {
         const o = JSON.parse($('#impText').value);
         if (!o || typeof o.months !== 'object' || !Array.isArray(o.spend) || !Array.isArray(o.recurring) || !o.start) throw 0;
-        checkpoint('Restored a backup');
+        checkpoint(L('Restored a backup', 'Memulihkan cadangan'));
         state = o; state.example = false; state.setupDone = true; if (!state.seen) state.seen = [];
         if (!state.extra) state.extra = [];
-        save(); closeSheet(); if (ob) closeOnboard(); tab = 'today'; enterNext = true; spinNext = true; render(); toast('Backup restored');
-      } catch (err){ $('#impErr').textContent = 'That doesn\'t look like a Jatah backup. Copy the whole text from "Copy backup", including the curly braces.'; }
+        save(); closeSheet(); if (ob) closeOnboard(); tab = 'today'; enterNext = true; spinNext = true; render(); toast(L('Backup restored', 'Cadangan dipulihkan'));
+      } catch (err){ $('#impErr').textContent = L("That doesn't look like a Jatah backup. Copy the whole text from \"Copy backup\", including the curly braces.", 'Sepertinya itu bukan cadangan Jatah. Salin seluruh teks dari "Salin cadangan", termasuk kurung kurawalnya.'); }
     });
   });
 }
 
 function openErase(){
-  openSheet(`<h3 id="sheetTitle">Erase everything?</h3>
-  <p class="muted" style="margin:0 0 14px">All spending, recurring payments and budgets on this phone will be deleted. If you change your mind, undo it from Recent changes in Setup.</p>
-  <div class="two"><button type="button" class="btn ghost" data-act="close">Keep my data</button><button type="button" class="btn danger" data-act="erase-yes">Erase</button></div>`);
+  openSheet(`<h3 id="sheetTitle">${L('Erase everything?', 'Hapus semua?')}</h3>
+  <p class="muted" style="margin:0 0 14px">${L('All spending, recurring payments and budgets on this phone will be deleted. If you change your mind, undo it from Recent changes in Setup.', 'Semua pengeluaran, tagihan rutin, dan anggaran di HP ini akan dihapus. Kalau berubah pikiran, batalkan lewat Perubahan terakhir di Atur.')}</p>
+  <div class="two"><button type="button" class="btn ghost" data-act="close">${L('Keep my data', 'Simpan dataku')}</button><button type="button" class="btn danger" data-act="erase-yes">${L('Erase', 'Hapus')}</button></div>`);
 }
 
 function openBackup(text){
-  openSheet(`<h3 id="sheetTitle">Your backup</h3>
-  <p class="muted small" style="margin:0 0 10px">Copying was blocked here, so select this text and copy it into your notes.</p>
+  openSheet(`<h3 id="sheetTitle">${L('Your backup', 'Cadanganmu')}</h3>
+  <p class="muted small" style="margin:0 0 10px">${L('Copying was blocked here, so select this text and copy it into your notes.', 'Penyalinan diblokir di sini, jadi pilih teks ini dan salin ke catatanmu.')}</p>
   <textarea class="inp" readonly id="bk">${esc(text)}</textarea>
-  <button type="button" class="btn block" style="margin-top:12px" data-act="close">Done</button>`, () => { const b = $('#bk'); b.focus(); b.select(); });
+  <button type="button" class="btn block" style="margin-top:12px" data-act="close">${L('Done', 'Selesai')}</button>`, () => { const b = $('#bk'); b.focus(); b.select(); });
 }
 
 /* ---------- toast ---------- */
@@ -1127,7 +1207,7 @@ let toastTimer = null, undoFn = null;
 function toast(msg, action, label){
   $('#toastMsg').textContent = msg; undoFn = action || null;
   $('#toastBtn').style.display = action ? '' : 'none';
-  $('#toastBtn').textContent = label || 'Undo';
+  $('#toastBtn').textContent = label || L('Undo', 'Batalkan');
   const el = $('#toast');
   if (el.classList.contains('show')){ el.classList.remove('show'); void el.offsetWidth; }
   el.classList.add('show');
@@ -1145,34 +1225,41 @@ function getNotes(){
   const pot = s.available + spentToday;
   const st = s.accDays ? moneyState(s.available, s.daily, pot) : 'safe';
   const out = [];
-  if (!storageOK) out.push({ id: 'storage', kind: 'debt', t: 'Your entries aren\'t being saved', b: 'This browser is blocking storage, so everything disappears when you close it. Open the app in your phone\'s browser or install it instead.' });
-  if (st === 'debt') out.push({ id: 'debt-' + t, kind: 'debt', t: 'You\'re ' + rp(-s.available) + ' over', b: 'Tomorrow\'s ' + rp(s.daily) + ' pays it back first, leaving ' + rp(s.available + s.daily) + '.' });
-  else if (st === 'danger') out.push({ id: 'low-' + t, kind: 'danger', t: 'Running low today', b: rp(s.available) + ' left of today\'s ' + rp(pot) + '.' });
-  if (s.overPlan && s.daily > 0) out.push({ id: 'plan-' + ym + '-' + s.daily + '-' + s.finalBudget, kind: 'danger', t: 'Your daily budget is too high',
-    b: rp(s.daily) + ' a day adds up to ' + rp(s.plannedTotal) + ' this month, ' + rp(s.plannedTotal - s.finalBudget) + ' more than you have. The recommended amount is ' + rp(s.recommended) + '.',
-    action: { label: 'Change it', act: 'go-setup' } });
+  if (!storageOK) out.push({ id: 'storage', kind: 'debt', t: L("Your entries aren't being saved", 'Catatanmu tidak tersimpan'),
+    b: L("This browser is blocking storage, so everything disappears when you close it. Open the app in your phone's browser or install it instead.", 'Browser ini memblokir penyimpanan, jadi semua hilang saat ditutup. Buka lewat browser HP-mu atau pasang aplikasinya.') });
+  if (st === 'debt') out.push({ id: 'debt-' + t, kind: 'debt', t: L("You're " + rp(-s.available) + ' over', 'Kamu lebih ' + rp(-s.available)),
+    b: L("Tomorrow's " + rp(s.daily) + ' pays it back first, leaving ' + rp(s.available + s.daily) + '.', 'Jatah besok ' + rp(s.daily) + ' dipakai menutupnya dulu, sisanya ' + rp(s.available + s.daily) + '.') });
+  else if (st === 'danger') out.push({ id: 'low-' + t, kind: 'danger', t: L('Running low today', 'Hari ini mulai menipis'),
+    b: L(rp(s.available) + " left of today's " + rp(pot) + '.', 'Sisa ' + rp(s.available) + ' dari ' + rp(pot) + ' hari ini.') });
+  if (s.overPlan && s.daily > 0) out.push({ id: 'plan-' + ym + '-' + s.daily + '-' + s.finalBudget, kind: 'danger', t: L('Your daily budget is too high', 'Jatah harianmu terlalu besar'),
+    b: L(rp(s.daily) + ' a day adds up to ' + rp(s.plannedTotal) + ' this month, ' + rp(s.plannedTotal - s.finalBudget) + ' more than you have. The recommended amount is ' + rp(s.recommended) + '.',
+      rp(s.daily) + ' per hari jadi ' + rp(s.plannedTotal) + ' bulan ini, lebih ' + rp(s.plannedTotal - s.finalBudget) + ' dari yang kamu punya. Sarannya ' + rp(s.recommended) + '.'),
+    action: { label: L('Change it', 'Ubah'), act: 'go-setup' } });
   // This month's recurring payments, as one note.
   if (!s.midStart && s.recs.length){
-    const parts = s.recs.map(x => esc(x.r.name) + ' ' + rp(x.charge) + (isSpread(x.r) ? ' (set aside)' : ''));
-    out.push({ id: 'month-' + ym + '-' + s.recTotal, kind: 'info', t: rp(s.recTotal) + ' in recurring payments for ' + monthOnly(ym),
-      b: 'Taken from your budget on the 1st: ' + parts.join(', ') + '.' });
+    const parts = s.recs.map(x => esc(x.r.name) + ' ' + rp(x.charge) + (isSpread(x.r) ? L(' (set aside)', ' (disisihkan)') : ''));
+    out.push({ id: 'month-' + ym + '-' + s.recTotal, kind: 'info', t: L(rp(s.recTotal) + ' in recurring payments for ' + monthOnly(ym), 'Tagihan rutin ' + monthOnly(ym) + ': ' + rp(s.recTotal)),
+      b: L('Taken from your budget on the 1st: ', 'Diambil dari anggaran tanggal 1: ') + parts.join(', ') + '.' });
   }
   // Longer payments: due this month, or coming up next month.
   for (const r of state.recurring){
     if (r.active === false || r.every === 1) continue;
-    if (dueIn(r, ym)) out.push({ id: 'due-' + r.id + '-' + ym, kind: 'info', t: esc(r.name) + ' is due this month',
+    if (dueIn(r, ym)) out.push({ id: 'due-' + r.id + '-' + ym, kind: 'info', t: esc(r.name) + L(' is due this month', ' jatuh tempo bulan ini'),
       b: isSpread(r)
-        ? rp(r.amount) + (r.day > 1 ? ', billed on the ' + ord(r.day) : '') + '. You\'ve been setting aside ' + rp(perMonth(r)) + ' a month for it.'
-        : rp(r.amount) + ' came out of this month\'s budget on the 1st' + (r.day > 1 ? ' (it bills on the ' + ord(r.day) + ')' : '') + '.' });
-    else if (dueIn(r, next)) out.push({ id: 'soon-' + r.id + '-' + next, kind: 'info', t: esc(r.name) + ' is due next month',
-      b: rp(r.amount) + ' in ' + monthOnly(next) + '. ' + (isSpread(r) ? 'It\'s covered by what you\'ve set aside.' : 'It will come out of ' + monthOnly(next) + '\'s budget on the 1st.') });
+        ? rp(r.amount) + (r.day > 1 ? L(', billed on the ' + ord(r.day), ', ditagih tanggal ' + r.day) : '') + L(". You've been setting aside " + rp(perMonth(r)) + ' a month for it.', '. Kamu sudah menyisihkan ' + rp(perMonth(r)) + ' per bulan untuknya.')
+        : L(rp(r.amount) + " came out of this month's budget on the 1st" + (r.day > 1 ? ' (it bills on the ' + ord(r.day) + ')' : '') + '.',
+            rp(r.amount) + ' sudah diambil dari anggaran bulan ini tanggal 1' + (r.day > 1 ? ' (ditagih tanggal ' + r.day + ')' : '') + '.') });
+    else if (dueIn(r, next)) out.push({ id: 'soon-' + r.id + '-' + next, kind: 'info', t: esc(r.name) + L(' is due next month', ' jatuh tempo bulan depan'),
+      b: rp(r.amount) + L(' in ', ' di ') + monthOnly(next) + '. ' + (isSpread(r) ? L("It's covered by what you've set aside.", 'Sudah tertutup dari yang kamu sisihkan.')
+        : L('It will come out of ' + monthOnly(next) + "'s budget on the 1st.", 'Akan diambil dari anggaran ' + monthOnly(next) + ' tanggal 1.')) });
   }
   // Backup reminder every two weeks once there's something worth keeping.
   const dayNo = Math.floor(new Date(t + 'T00:00:00').getTime() / 864e5);
   const lastNo = state.lastBackup ? Math.floor(new Date(state.lastBackup + 'T00:00:00').getTime() / 864e5) : null;
-  if (state.spend.length >= 5 && (lastNo === null || dayNo - lastNo >= 14)) out.push({ id: 'backup-' + Math.floor(dayNo / 14), kind: 'info', t: 'Time for a backup',
-    b: lastNo === null ? 'You haven\'t made one yet. If this phone loses its data, a backup is the only way to get it back.' : 'Your last one was ' + (dayNo - lastNo) + ' days ago.',
-    action: { label: 'Copy backup', act: 'copy-backup' } });
+  if (state.spend.length >= 5 && (lastNo === null || dayNo - lastNo >= 14)) out.push({ id: 'backup-' + Math.floor(dayNo / 14), kind: 'info', t: L('Time for a backup', 'Waktunya bikin cadangan'),
+    b: lastNo === null ? L("You haven't made one yet. If this phone loses its data, a backup is the only way to get it back.", 'Kamu belum pernah bikin. Kalau data di HP ini hilang, cadangan satu-satunya cara mengembalikannya.')
+      : L('Your last one was ' + (dayNo - lastNo) + ' days ago.', 'Cadangan terakhirmu ' + (dayNo - lastNo) + ' hari lalu.'),
+    action: { label: L('Copy backup', 'Salin cadangan'), act: 'copy-backup' } });
   return out;
 }
 function unseenNotes(){ const seen = new Set(state.seen || []); return getNotes().filter(n => !seen.has(n.id)); }
@@ -1181,18 +1268,18 @@ let lastBadge = 0;
 function updateBell(){
   const n = unseenNotes().length, badge = $('#bellBadge');
   badge.hidden = n === 0; badge.textContent = n > 9 ? '9+' : String(n);
-  bellBtn.setAttribute('aria-label', n ? 'Notifications, ' + n + ' new' : 'Notifications');
+  bellBtn.setAttribute('aria-label', n ? L('Notifications, ' + n + ' new', 'Notifikasi, ' + n + ' baru') : L('Notifications', 'Notifikasi'));
   if (n > lastBadge && !reduceMotion()){ bellBtn.classList.remove('ring'); void bellBtn.offsetWidth; bellBtn.classList.add('ring'); }
   lastBadge = n;
 }
 function openPanel(){
   clearTimeout(toastTimer); $('#toast').classList.remove('show');
   const notes = getNotes(), seen = new Set(state.seen || []);
-  notePanel.innerHTML = `<div class="np-head"><b>Notifications</b><button type="button" class="x" data-act="close-panel" aria-label="Close notifications">✕</button></div>
+  notePanel.innerHTML = `<div class="np-head"><b>${L('Notifications', 'Notifikasi')}</b><button type="button" class="x" data-act="close-panel" aria-label="${L('Close notifications', 'Tutup notifikasi')}">✕</button></div>
     <div class="np-list">${notes.length ? notes.map(n => `<div class="np-item ${n.kind} ${seen.has(n.id) ? '' : 'unseen'}"><span class="dot"></span><div>
       <div class="tt">${n.t}</div><div class="bb">${n.b}</div>
       ${n.action ? `<button type="button" class="btn ghost sm" data-act="${n.action.act}" data-from-panel="1">${n.action.label}</button>` : ''}
-    </div></div>`).join('') : '<div class="np-empty">You\'re all caught up.</div>'}</div>`;
+    </div></div>`).join('') : '<div class="np-empty">' + L("You're all caught up.", 'Tidak ada yang baru.') + '</div>'}</div>`;
   notePanel.classList.add('open'); bellBtn.setAttribute('aria-expanded', 'true');
   // Opening the panel counts as reading them. Keep the list from growing forever.
   const ids = new Set(notes.map(n => n.id));
@@ -1245,52 +1332,56 @@ function renderOnboard(){
   let title = '', lead = '', body = '', foot = '';
   if (key === 'welcome'){
     title = 'Jatah.';
-    lead = 'Your money as a daily allowance. Spend less today and the rest carries over. Spend more and tomorrow pays it back.';
-    body = OB_MARK.replace('class="ob-mark"', 'class="ob-mark" style="order:-1"') + `<ul class="ob-points"><li>Takes about a minute to set up</li><li>No account, no bank link</li><li>Everything stays on this phone</li></ul>`;
-    foot = `<button type="button" class="btn block" data-act="ob-next">Get started</button>
-      <button type="button" class="btn ghost block" data-act="import">I have a backup</button>`;
+    lead = L('Your money as a daily allowance. Spend less today and the rest carries over. Spend more and tomorrow pays it back.',
+      'Uangmu jadi jatah harian. Kalau hari ini hemat, sisanya terbawa ke besok. Kalau boros, besok yang menutupnya.');
+    body = OB_MARK.replace('class="ob-mark"', 'class="ob-mark" style="order:-1"') + `<div style="order:-1">${langChips()}</div>`
+      + `<ul class="ob-points"><li>${L('Takes about a minute to set up', 'Cuma sekitar semenit untuk diatur')}</li><li>${L('No account, no bank link', 'Tanpa akun, tanpa sambung ke bank')}</li><li>${L('Everything stays on this phone', 'Semua tersimpan di HP ini')}</li></ul>`;
+    foot = `<button type="button" class="btn block" data-act="ob-next">${L('Get started', 'Mulai')}</button>
+      <button type="button" class="btn ghost block" data-act="import">${L('I have a backup', 'Aku punya cadangan')}</button>`;
   } else if (key === 'budget'){
-    title = 'How much do you get?';
-    lead = 'Your allowance, salary, or whatever you live on. If it comes per semester or per year, pick that and it\'s split into months.';
-    body = amountField('obAmt', 'Amount', ob.amount) + `<div class="field"><label>How often do you get it?</label>${everyChips('ob-every', ob.every)}
-      <div class="two" style="align-items:center"><label for="obEvery" class="small muted">Or every N months</label><input class="inp num" id="obEvery" type="number" min="1" max="60" value="${ob.every}"></div></div>
+    title = L('How much do you get?', 'Berapa uang yang kamu dapat?');
+    lead = L("Your allowance, salary, or whatever you live on. If it comes per semester or per year, pick that and it's split into months.",
+      'Uang saku, gaji, atau apa pun yang jadi biaya hidupmu. Kalau datangnya per semester atau per tahun, pilih itu dan nanti dibagi per bulan.');
+    body = amountField('obAmt', L('Amount', 'Jumlah'), ob.amount) + `<div class="field"><label>${L('How often do you get it?', 'Seberapa sering kamu dapat?')}</label>${everyChips('ob-every', ob.every)}
+      <div class="two" style="align-items:center"><label for="obEvery" class="small muted">${L('Or every N months', 'Atau tiap N bulan')}</label><input class="inp num" id="obEvery" type="number" min="1" max="60" value="${ob.every}"></div></div>
       <div class="calc" id="obCalc">${perMonthText(ob.amount, ob.every)}</div>`;
-    foot = `<button type="button" class="btn block" data-act="ob-next">Next</button>`;
+    foot = `<button type="button" class="btn block" data-act="ob-next">${L('Next', 'Lanjut')}</button>`;
   } else if (key === 'recurring'){
-    title = 'Anything you pay regularly?';
-    lead = 'Subscriptions, rent, phone credit, yearly fees. They come out of your budget before your daily allowance. You can always add more later.';
+    title = L('Anything you pay regularly?', 'Ada yang rutin kamu bayar?');
+    lead = L('Subscriptions, rent, phone credit, yearly fees. They come out of your budget before your daily allowance. You can always add more later.',
+      'Langganan, kos, pulsa, biaya tahunan. Semua itu diambil dari anggaran sebelum jatah harianmu. Bisa ditambah lagi nanti.');
     const items = state.recurring;
     body = `<div class="card" style="padding:4px 14px"><div class="list">${items.length ? items.map(r => `<div class="item"><div class="main"><div class="t">${esc(r.name)}</div>
-      <div class="s">${everyLabel(r.every)}${isSpread(r) ? ' · ' + rp(perMonth(r)) + '/month set aside' : ''}</div></div>
+      <div class="s">${everyLabel(r.every)}${isSpread(r) ? ' · ' + rp(perMonth(r)) + L('/month set aside', '/bulan disisihkan') : ''}</div></div>
       <div class="amt">${rp(r.amount)}</div><button type="button" class="x" data-act="edit-rec" data-id="${r.id}" aria-label="Edit ${esc(r.name)}">✎</button></div>`).join('')
-      : '<div class="empty" style="padding:12px 0">Nothing added yet.</div>'}</div></div>
-      <button type="button" class="btn ghost block" data-act="add-rec">+ Add a payment</button>
-      ${unusedPresets().length ? `<div class="field"><label class="small muted">Or tap a common one</label>${presetChips('ob-preset')}</div>` : ''}`;
-    foot = `<button type="button" class="btn block" data-act="ob-next">${items.length ? 'Next' : 'Skip for now'}</button>`;
+      : '<div class="empty" style="padding:12px 0">' + L('Nothing added yet.', 'Belum ada.') + '</div>'}</div></div>
+      <button type="button" class="btn ghost block" data-act="add-rec">${L('+ Add a payment', '+ Tambah tagihan')}</button>
+      ${unusedPresets().length ? `<div class="field"><label class="small muted">${L('Or tap a common one', 'Atau pilih yang umum')}</label>${presetChips('ob-preset')}</div>` : ''}`;
+    foot = `<button type="button" class="btn block" data-act="ob-next">${items.length ? L('Next', 'Lanjut') : L('Skip for now', 'Lewati dulu')}</button>`;
   } else if (key === 'start'){
-    title = 'Starting mid-month?';
-    lead = 'It\'s the ' + ord(c.day) + ', so ' + c.curM + ' is already underway.';
+    title = L('Starting mid-month?', 'Mulai di tengah bulan?');
+    lead = L("It's the " + ord(c.day) + ', so ' + c.curM + ' is already underway.', 'Sekarang tanggal ' + c.day + ', jadi ' + c.curM + ' sudah berjalan.');
     body = `<div class="choice">
-      <button type="button" class="opt" data-act="ob-mode" data-mode="today" aria-pressed="${ob.mode === 'today'}"><b>Start from today</b><span>Tell Jatah. how much you have left for ${c.curM}.</span></button>
-      <button type="button" class="opt" data-act="ob-mode" data-mode="first" aria-pressed="${ob.mode === 'first'}"><b>Start from ${c.curM} 1st</b><span>Use your full budget, and add what you've spent since the 1st.</span></button></div>
-      ${ob.mode === 'today' ? amountField('obLeft', 'How much is left for ' + c.curM + '?', ob.left) + `<p class="hint muted small" style="margin:-6px 0 0">Only what you can still spend this month. Recurring payments start in ${c.nextM}, and your normal budget takes over on ${c.nextM} 1st.</p>` : ''}`;
-    foot = `<button type="button" class="btn block" data-act="ob-next">Next</button>`;
+      <button type="button" class="opt" data-act="ob-mode" data-mode="today" aria-pressed="${ob.mode === 'today'}"><b>${L('Start from today', 'Mulai dari hari ini')}</b><span>${L('Tell Jatah. how much you have left for ' + c.curM + '.', 'Kasih tahu Jatah. berapa sisa uangmu untuk ' + c.curM + '.')}</span></button>
+      <button type="button" class="opt" data-act="ob-mode" data-mode="first" aria-pressed="${ob.mode === 'first'}"><b>${L('Start from ' + c.curM + ' 1st', 'Mulai dari 1 ' + c.curM)}</b><span>${L("Use your full budget, and add what you've spent since the 1st.", 'Pakai anggaran penuh, lalu catat yang sudah terpakai sejak tanggal 1.')}</span></button></div>
+      ${ob.mode === 'today' ? amountField('obLeft', L('How much is left for ' + c.curM + '?', 'Berapa sisa uang untuk ' + c.curM + '?'), ob.left) + `<p class="hint muted small" style="margin:-6px 0 0">${L('Only what you can still spend this month. Recurring payments start in ' + c.nextM + ', and your normal budget takes over on ' + c.nextM + ' 1st.', 'Hanya yang masih bisa dipakai bulan ini. Tagihan rutin mulai ' + c.nextM + ', dan anggaran biasa berlaku mulai 1 ' + c.nextM + '.')}</p>` : ''}`;
+    foot = `<button type="button" class="btn block" data-act="ob-next">${L('Next', 'Lanjut')}</button>`;
   } else if (key === 'daily'){
     const tmp = obTemp(c), sNow = summary(tmp, c.ym, c.day), sNext = summary(tmp, c.next, 1);
     if (ob.dailyNow == null) ob.dailyNow = sNow.recommended;
     if (ob.dailyNext == null) ob.dailyNext = sNext.recommended;
-    title = 'Your daily budget';
-    lead = 'What you get each day. Whatever you don\'t spend carries over to tomorrow. We filled in what fits your budget.';
-    const tooMuch = f => f.finalBudget <= 0 ? '<p class="hint small err" style="margin:-6px 0 0">Your recurring payments are more than your budget this month.</p>' : '';
+    title = L('Your daily budget', 'Jatah harianmu');
+    lead = L("What you get each day. Whatever you don't spend carries over to tomorrow. We filled in what fits your budget.", 'Yang kamu dapat tiap hari. Yang tidak terpakai terbawa ke besok. Sudah kami isi sesuai anggaranmu.');
+    const tooMuch = f => f.finalBudget <= 0 ? '<p class="hint small err" style="margin:-6px 0 0">' + L('Your recurring payments are more than your budget this month.', 'Tagihan rutinmu lebih besar dari anggaran bulan ini.') + '</p>' : '';
     body = c.midd
-      ? amountField('obDailyNow', 'For the rest of ' + c.curM, ob.dailyNow) + `<p class="hint muted small" style="margin:-6px 0 0">${rp(sNow.finalBudget)} left ÷ ${sNow.trackDays} days, rounded down.</p>`
-        + amountField('obDailyNext', 'From ' + c.nextM + ' 1st', ob.dailyNext) + `<p class="hint muted small" style="margin:-6px 0 0">${rp(sNext.monthly)} − ${rp(sNext.recTotal)} recurring, ÷ ${sNext.days} days, rounded down.</p>` + tooMuch(sNext)
-      : amountField('obDailyNow', 'Per day', ob.dailyNow) + `<p class="hint muted small" style="margin:-6px 0 0">${rp(sNow.monthly)} − ${rp(sNow.recTotal)} recurring, ÷ ${sNow.days} days, rounded down.</p>` + tooMuch(sNow);
-    foot = `<button type="button" class="btn block" data-act="ob-finish">Start using Jatah.</button>`;
+      ? amountField('obDailyNow', L('For the rest of ' + c.curM, 'Sampai akhir ' + c.curM), ob.dailyNow) + `<p class="hint muted small" style="margin:-6px 0 0">${L(rp(sNow.finalBudget) + ' left ÷ ' + sNow.trackDays + ' days, rounded down.', 'Sisa ' + rp(sNow.finalBudget) + ' ÷ ' + sNow.trackDays + ' hari, dibulatkan ke bawah.')}</p>`
+        + amountField('obDailyNext', L('From ' + c.nextM + ' 1st', 'Mulai 1 ' + c.nextM), ob.dailyNext) + `<p class="hint muted small" style="margin:-6px 0 0">${rp(sNext.monthly)} − ${rp(sNext.recTotal)} ${L('recurring', 'tagihan')}, ÷ ${sNext.days} ${L('days, rounded down.', 'hari, dibulatkan ke bawah.')}</p>` + tooMuch(sNext)
+      : amountField('obDailyNow', L('Per day', 'Per hari'), ob.dailyNow) + `<p class="hint muted small" style="margin:-6px 0 0">${rp(sNow.monthly)} − ${rp(sNow.recTotal)} ${L('recurring', 'tagihan')}, ÷ ${sNow.days} ${L('days, rounded down.', 'hari, dibulatkan ke bawah.')}</p>` + tooMuch(sNow);
+    foot = `<button type="button" class="btn block" data-act="ob-finish">${L('Start using Jatah.', 'Mulai pakai Jatah.')}</button>`;
   }
   obEl.innerHTML = `<div class="ob">
-    <div class="ob-top">${ob.i > 0 ? '<button type="button" class="back" data-act="ob-back">‹ Back</button>' : '<span></span>'}
-      <div class="ob-dots" role="img" aria-label="Step ${ob.i + 1} of ${steps.length}">${steps.map((_, j) => `<i class="${j === ob.i ? 'on' : ''}"></i>`).join('')}</div></div>
+    <div class="ob-top">${ob.i > 0 ? '<button type="button" class="back" data-act="ob-back">‹ ' + L('Back', 'Kembali') + '</button>' : '<span></span>'}
+      <div class="ob-dots" role="img" aria-label="${L('Step', 'Langkah')} ${ob.i + 1} ${L('of', 'dari')} ${steps.length}">${steps.map((_, j) => `<i class="${j === ob.i ? 'on' : ''}"></i>`).join('')}</div></div>
     <div class="ob-body ${ob.dir > 0 ? 'fwd' : ob.dir < 0 ? 'bwd' : ''}"><h1 id="obTitle">${title}</h1><p class="lead">${lead}</p>${body}</div>
     <div class="ob-foot">${foot}</div></div>`;
   if (kpTarget && !kpTarget.isConnected) closeKeypad();
@@ -1309,13 +1400,13 @@ function syncObEvery(){
 }
 function obNext(){
   const key = obSteps()[ob.i];
-  if (key === 'budget' && !ob.amount){ const p = $('#obAmtP'); p.textContent = 'Enter how much you get'; p.classList.add('err'); $('#obAmt').focus(); return; }
-  if (key === 'start' && ob.mode === 'today' && ob.left == null){ const p = $('#obLeftP'); p.textContent = 'Enter how much you have left, even if it\'s 0'; p.classList.add('err'); $('#obLeft').focus(); return; }
+  if (key === 'budget' && !ob.amount){ const p = $('#obAmtP'); p.textContent = L('Enter how much you get', 'Masukkan jumlah yang kamu dapat'); p.classList.add('err'); $('#obAmt').focus(); return; }
+  if (key === 'start' && ob.mode === 'today' && ob.left == null){ const p = $('#obLeftP'); p.textContent = L("Enter how much you have left, even if it's 0", 'Masukkan sisa uangmu, walau 0'); p.classList.add('err'); $('#obLeft').focus(); return; }
   ob.i++; ob.dir = 1; renderOnboard();
 }
 function obFinish(){
   const c = obCtx();
-  checkpoint(state.setupDone ? 'Went through setup again' : 'Finished setup');
+  checkpoint(state.setupDone ? L('Went through setup again', 'Mengulang pengaturan awal') : L('Finished setup', 'Menyelesaikan pengaturan awal'));
   if (c.firstMonth){ state.start = c.midd ? c.t : c.ym + '-01'; state.startLeft = c.midd ? (ob.left || 0) : null; }
   for (const k of Object.keys(state.months)) if (k >= c.ym) delete state.months[k];
   state.months[c.ym] = { amount: ob.amount || 0, every: ob.every, daily: ob.dailyNow || 0 };
@@ -1326,7 +1417,7 @@ function obFinish(){
   state.setupDone = true; state.example = false; save();
   closeOnboard();
   tab = 'today'; state.tab = tab; enterNext = true; spinNext = true; lastAvail = 0; lastRing = 0; render();
-  toast(again ? 'Budget updated' : 'All set. Happy budgeting!');
+  toast(again ? L('Budget updated', 'Anggaran diperbarui') : L('All set. Happy budgeting!', 'Beres. Selamat berhemat!'));
 }
 
 /* ---------- number keypad for money fields ---------- */
@@ -1344,7 +1435,7 @@ function openKeypad(input){
   kpTarget = input;
   const wrap = input.closest('.money'); if (wrap) wrap.classList.add('active');
   const lab = document.querySelector('label[for="' + input.id + '"]');
-  $('#kpLabel').textContent = lab ? lab.textContent : 'Amount';
+  $('#kpLabel').textContent = lab ? lab.textContent : L('Amount', 'Jumlah');
   keypad.classList.add('open'); keypad.setAttribute('aria-hidden', 'false');
   setKb(keypad.offsetHeight);
 }
@@ -1398,38 +1489,80 @@ function whenText(ms){
   const d = new Date(ms), now = new Date(), hm = pad(d.getHours()) + ':' + pad(d.getMinutes());
   const dayStart = x => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
   const diff = Math.round((dayStart(now) - dayStart(d)) / 864e5);
-  return diff === 0 ? 'Today, ' + hm : diff === 1 ? 'Yesterday, ' + hm : d.getDate() + ' ' + MONTHS[d.getMonth()].slice(0, 3) + ', ' + hm;
+  return diff === 0 ? L('Today, ', 'Hari ini, ') + hm : diff === 1 ? L('Yesterday, ', 'Kemarin, ') + hm : d.getDate() + ' ' + MONTHS[d.getMonth()].slice(0, 3) + ', ' + hm;
 }
 function recentChangesCard(){
   const hist = loadHist();
   return `<section class="card" style="margin-top:12px">
-    <h2>Recent changes</h2>
-    <p class="muted small" style="margin:0 0 4px">Made a mistake? Undo takes Jatah. back to how it was right before that change.</p>
+    <h2>${L('Recent changes', 'Perubahan terakhir')}</h2>
+    <p class="muted small" style="margin:0 0 4px">${L('Made a mistake? Undo takes Jatah. back to how it was right before that change.', 'Salah ubah? Batalkan untuk mengembalikan Jatah. ke kondisi tepat sebelum perubahan itu.')}</p>
     <div class="list">${hist.length ? hist.map((h, i) => `<div class="item"><div class="main"><div class="t">${esc(h.label)}</div><div class="s">${whenText(h.t)}</div></div>
-      <button type="button" class="btn ghost sm" data-act="undo-to" data-i="${i}">Undo</button></div>`).join('')
-      : '<div class="empty">Nothing yet. Changes you make will show up here.</div>'}</div>
+      <button type="button" class="btn ghost sm" data-act="undo-to" data-i="${i}">${L('Undo', 'Batalkan')}</button></div>`).join('')
+      : '<div class="empty">' + L('Nothing yet. Changes you make will show up here.', 'Belum ada. Perubahan yang kamu buat akan muncul di sini.') + '</div>'}</div>
   </section>`;
 }
 function openUndo(i){
   const h = loadHist()[i]; if (!h) return;
-  openSheet(`<h3 id="sheetTitle">Undo this change?</h3>
-  <p style="margin:0 0 8px">Jatah. goes back to how it was right before <b>${esc(h.label)}</b> (${whenText(h.t)}).</p>
-  <p class="muted small" style="margin:0 0 14px">${i > 0 ? 'The ' + i + ' newer ' + (i > 1 ? 'changes' : 'change') + ' above it will be undone too. ' : ''}Changed your mind? This undo shows up in the list too, so you can undo it.</p>
-  <div class="two"><button type="button" class="btn ghost" data-act="close">Cancel</button><button type="button" class="btn" data-act="undo-yes" data-i="${i}">Undo</button></div>`);
+  openSheet(`<h3 id="sheetTitle">${L('Undo this change?', 'Batalkan perubahan ini?')}</h3>
+  <p style="margin:0 0 8px">${L('Jatah. goes back to how it was right before', 'Jatah. kembali ke kondisi tepat sebelum')} <b>${esc(h.label)}</b> (${whenText(h.t)}).</p>
+  <p class="muted small" style="margin:0 0 14px">${i > 0 ? L('The ' + i + ' newer ' + (i > 1 ? 'changes' : 'change') + ' above it will be undone too. ', i + ' perubahan yang lebih baru di atasnya juga ikut dibatalkan. ') : ''}${L('Changed your mind? This undo shows up in the list too, so you can undo it.', 'Berubah pikiran? Pembatalan ini juga muncul di daftar, jadi bisa dibatalkan lagi.')}</p>
+  <div class="two"><button type="button" class="btn ghost" data-act="close">${L('Cancel', 'Batal')}</button><button type="button" class="btn" data-act="undo-yes" data-i="${i}">${L('Undo', 'Batalkan')}</button></div>`);
 }
 function restoreCheckpoint(i){
   const c = loadHist()[i]; if (!c) return;
-  checkpoint('Undid: ' + c.label);
+  checkpoint(L('Undid: ', 'Membatalkan: ') + c.label);
   const data = JSON.parse(c.data);
   state = { ...data, tab: state.tab, seen: state.seen || [] };
   save(); closeSheet(); enterNext = true; spinNext = true; render();
-  toast('Back to before: ' + c.label);
+  toast(L('Back to before: ', 'Kembali ke sebelum: ') + c.label);
+}
+
+/* ---------- language and theme ---------- */
+const STATIC = { 'nav-today': ['Today', 'Hari ini'], 'nav-recurring': ['Recurring', 'Rutin'], 'nav-add': ['Add', 'Tambah'],
+  'nav-history': ['History', 'Riwayat'], 'nav-setup': ['Setup', 'Atur'], 'kp-done': ['Done', 'Selesai'] };
+function langChips(){
+  return `<div class="chips">${[['en', 'English'], ['id', 'Bahasa Indonesia']].map(([v, l]) =>
+    `<button type="button" class="chip" data-act="set-lang" data-v="${v}" aria-pressed="${lang === v}">${l}</button>`).join('')}</div>`;
+}
+function applyLang(){
+  MONTHS = lang === 'id' ? MONTHS_ID : MONTHS_EN; WD = lang === 'id' ? WD_ID : WD_EN;
+  document.documentElement.lang = lang;
+  document.querySelectorAll('[data-t]').forEach(el => { const v = STATIC[el.dataset.t]; if (v) el.textContent = L(v[0], v[1]); });
+  $('#addBtn').setAttribute('aria-label', L('Add spending', 'Tambah pengeluaran'));
+  notePanel.setAttribute('aria-label', L('Notifications', 'Notifikasi'));
+  const del = document.querySelector('#keypad [data-key="del"]'); if (del) del.setAttribute('aria-label', L('Delete', 'Hapus'));
+}
+const SUN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6l1.4 1.4M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4L6 18M18 6l1.4-1.4"/></svg>';
+const MOON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 13.2A8.5 8.5 0 1 1 10.8 3.5a6.6 6.6 0 0 0 9.7 9.7z"/></svg>';
+const darkQuery = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+const isDark = () => prefs.theme === 'dark' || (prefs.theme !== 'light' && !!(darkQuery && darkQuery.matches));
+// 'system' follows the phone; 'light' or 'dark' sets data-theme, which the CSS colour tokens already react to.
+function applyTheme(){
+  const root = document.documentElement;
+  if (prefs.theme === 'light' || prefs.theme === 'dark') root.dataset.theme = prefs.theme; else delete root.dataset.theme;
+  const dark = isDark(), btn = $('#themeBtn');
+  btn.innerHTML = dark ? SUN : MOON;  // shows what a tap switches to
+  btn.setAttribute('aria-label', dark ? L('Switch to light mode', 'Ganti ke mode terang') : L('Switch to dark mode', 'Ganti ke mode gelap'));
+  document.querySelectorAll('meta[name="theme-color"]').forEach(m => m.setAttribute('content', dark ? '#1D1814' : '#F6EFE7'));
+  // In the Android app, colour the status and navigation bars to match.
+  const W = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.JatahWidget;
+  if (W && W.setTheme) try { const r = W.setTheme({ mode: prefs.theme || 'system', dark }); if (r && r.catch) r.catch(() => {}); } catch (e){}
+}
+if (darkQuery){
+  const onSystem = () => { if (!prefs.theme || prefs.theme === 'system') applyTheme(); };
+  if (darkQuery.addEventListener) darkQuery.addEventListener('change', onSystem); else if (darkQuery.addListener) darkQuery.addListener(onSystem);
+}
+function setLang(v){
+  lang = prefs.lang = v; savePrefs(); applyLang(); applyTheme();
+  if (ob){ ob.dir = 0; renderOnboard(); }
+  render(); pushWidget();
 }
 
 /* ---------- events ---------- */
 document.addEventListener('click', async e => {
   if (panelOpen() && !e.target.closest('#notePanel, #bellBtn')) closePanel();
   if (e.target.closest('#bellBtn')){ panelOpen() ? closePanel() : openPanel(); return; }
+  if (e.target.closest('#themeBtn')){ prefs.theme = isDark() ? 'light' : 'dark'; savePrefs(); applyTheme(); if (tab === 'setup') render(); return; }
   const b = e.target.closest('[data-act],[data-tab]');
   if (!b) return;
   if (b.dataset.fromPanel) closePanel();
@@ -1440,16 +1573,16 @@ document.addEventListener('click', async e => {
     case 'dismiss-example': state.example = false; save(); render(); break;
     case 'del-spend': {
       const i = state.spend.findIndex(x => x.id === id); if (i < 0) break;
-      checkpoint('Deleted ' + rp(state.spend[i].amount) + ' spending' + (state.spend[i].note ? ' (' + state.spend[i].note + ')' : ''));
+      checkpoint(L('Deleted ' + rp(state.spend[i].amount) + ' spending', 'Menghapus pengeluaran ' + rp(state.spend[i].amount)) + (state.spend[i].note ? ' (' + state.spend[i].note + ')' : ''));
       const [gone] = state.spend.splice(i, 1); save(); render();
-      toast('Deleted ' + rp(gone.amount), () => { state.spend.push(gone); save(); render(); });
+      toast(L('Deleted ' + rp(gone.amount), rp(gone.amount) + ' dihapus'), () => { state.spend.push(gone); save(); render(); });
       break;
     }
     case 'del-extra': {
       const i = state.extra.findIndex(x => x.id === id); if (i < 0) break;
-      checkpoint('Deleted ' + rp(state.extra[i].amount) + ' money in' + (state.extra[i].note ? ' (' + state.extra[i].note + ')' : ''));
+      checkpoint(L('Deleted ' + rp(state.extra[i].amount) + ' money in', 'Menghapus uang masuk ' + rp(state.extra[i].amount)) + (state.extra[i].note ? ' (' + state.extra[i].note + ')' : ''));
       const [gone] = state.extra.splice(i, 1); save(); render();
-      toast('Deleted ' + rp(gone.amount), () => { state.extra.push(gone); save(); render(); });
+      toast(L('Deleted ' + rp(gone.amount), rp(gone.amount) + ' dihapus'), () => { state.extra.push(gone); save(); render(); });
       break;
     }
     case 'add-kind': {
@@ -1464,7 +1597,7 @@ document.addEventListener('click', async e => {
     case 'rec-preset': {
       // Fill the open sheet, then move on to the amount.
       const pr = REC_PRESETS[+b.dataset.i];
-      $('#rName').value = pr.name;
+      $('#rName').value = presetName(pr);
       const ev = $('#rEvery'); ev.value = pr.every; ev.dispatchEvent(new Event('input'));
       b.parentElement.querySelectorAll('.chip').forEach(c => c.setAttribute('aria-pressed', String(c === b)));
       $('#rAmt').focus();
@@ -1473,9 +1606,9 @@ document.addEventListener('click', async e => {
     case 'edit-rec': openRec(id); break;
     case 'del-rec': {
       const i = state.recurring.findIndex(x => x.id === id); if (i < 0) break;
-      checkpoint('Deleted ' + state.recurring[i].name);
+      checkpoint(L('Deleted ', 'Menghapus ') + state.recurring[i].name);
       const [gone] = state.recurring.splice(i, 1); save(); closeSheet(); render(); renderOnboard();
-      toast('Deleted ' + gone.name, () => { state.recurring.push(gone); save(); render(); renderOnboard(); });
+      toast(L('Deleted ' + gone.name, gone.name + ' dihapus'), () => { state.recurring.push(gone); save(); render(); renderOnboard(); });
       break;
     }
     case 'hist-prev': enterNext = true; histYm = idxYm(ymIdx(histYm) - 1); openDay = null; render(); break;
@@ -1485,6 +1618,8 @@ document.addEventListener('click', async e => {
     case 'use-rec': { const f = $('#fDailyNext') || $('#fDaily'); f.value = nf.format(+b.dataset.v); f.dispatchEvent(new Event('input')); break; }
     case 'set-every': $('#fEvery').value = b.dataset.n; setupUpdateRec && setupUpdateRec(); break;
     case 'redo-setup': openOnboard(); break;
+    case 'set-theme': prefs.theme = b.dataset.v; savePrefs(); applyTheme(); render(); break;
+    case 'set-lang': if (b.dataset.v !== lang) setLang(b.dataset.v); break;
     case 'go-setup': enterNext = true; tab = 'setup'; state.tab = tab; save(); window.scrollTo(0, 0); render(); break;
     case 'close-panel': closePanel(); break;
     case 'ob-next': obNext(); break;
@@ -1494,13 +1629,13 @@ document.addEventListener('click', async e => {
     case 'ob-finish': obFinish(); break;
     case 'copy-backup': {
       const text = JSON.stringify(state);
-      try { await navigator.clipboard.writeText(text); state.lastBackup = todayStr(); save(); updateBell(); toast('Backup copied. Paste it into your notes.'); }
+      try { await navigator.clipboard.writeText(text); state.lastBackup = todayStr(); save(); updateBell(); toast(L('Backup copied. Paste it into your notes.', 'Cadangan disalin. Tempel ke catatanmu.')); }
       catch (err){ openBackup(text); }
       break;
     }
     case 'import': openImport(); break;
     case 'erase': openErase(); break;
-    case 'erase-yes': checkpoint('Erased everything'); state = seed(); save(); closeSheet(); tab = 'today'; render(); openOnboard(); break;
+    case 'erase-yes': checkpoint(L('Erased everything', 'Menghapus semua')); state = seed(); save(); closeSheet(); tab = 'today'; render(); openOnboard(); break;
   }
 });
 $('#addBtn').addEventListener('click', () => openAddSpend(tab === 'history' && openDay ? openDay : null));
@@ -1516,6 +1651,17 @@ try {
     else if (tab !== 'today'){ enterNext = true; spinNext = true; tab = 'today'; state.tab = tab; save(); render(); }
     else capApp.exitApp();
   });
+  // The widget's + button opens jatah://add: go straight to Add spending.
+  const fromLink = url => {
+    if (!url || !/^jatah:\/\/add/.test(url) || !state.setupDone) return;
+    closePanel(); closeSheet();
+    if (tab !== 'today'){ tab = 'today'; state.tab = tab; enterNext = true; render(); }
+    setTimeout(() => openAddSpend(), 250);
+  };
+  if (capApp){
+    capApp.addListener('appUrlOpen', e => fromLink(e && e.url));
+    if (capApp.getLaunchUrl) capApp.getLaunchUrl().then(r => fromLink(r && r.url)).catch(() => {});
+  }
 } catch (e){}
 
 // On-screen keyboard. Newer Android versions draw the keyboard over the app instead of shrinking it,
@@ -1556,15 +1702,21 @@ if ('serviceWorker' in navigator && !window.Capacitor && location.protocol === '
 
 // Re-render when the app comes back to the front, so a new day starts on its own.
 let lastDay = todayStr();
-document.addEventListener('visibilitychange', () => { if (!document.hidden && todayStr() !== lastDay){ lastDay = todayStr(); histYm = lastDay.slice(0, 7); render(); } });
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) return;
+  if (todayStr() !== lastDay){ lastDay = todayStr(); histYm = lastDay.slice(0, 7); render(); }
+  pushWidget();
+});
 setInterval(() => { if (todayStr() !== lastDay){ lastDay = todayStr(); render(); } }, 60000);
 
+applyLang();
+applyTheme();
 save();
 render();
 if (!state.setupDone) openOnboard();
 else {
   const fresh = unseenNotes();
-  if (fresh.length) setTimeout(() => toast(fresh[0].t.replace(/&amp;/g, '&') + (fresh.length > 1 ? ' (+' + (fresh.length - 1) + ' more)' : ''), openPanel, 'View'), 900);
+  if (fresh.length) setTimeout(() => toast(fresh[0].t.replace(/&amp;/g, '&') + (fresh.length > 1 ? ' (+' + (fresh.length - 1) + L(' more)', ' lagi)') : ''), openPanel, L('View', 'Lihat')), 900);
 }
 </script>
 </body>

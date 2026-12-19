@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="jatah_widget_bg">#FFFBF6</color>
+    <color name="jatah_widget_ink">#4A3B30</color>
+    <color name="jatah_widget_muted">#8A7766</color>
+    <color name="jatah_widget_accent">#B08968</color>
+    <color name="jatah_widget_on_accent">#FFFFFF</color>
+    <string name="jatah_widget_small_desc">Today\'s budget and the month at a glance</string>
+    <string name="jatah_widget_wide_desc">Today\'s budget, the month, and a button to add spending</string>
+    <string name="jatah_widget_rings">Today and month budget rings</string>
+    <string name="jatah_widget_available">Available today</string>
+    <string name="jatah_widget_open">Open Jatah.</string>
+    <string name="jatah_widget_add">Add spending</string>
+</resources>

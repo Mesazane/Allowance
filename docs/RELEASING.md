@@ -12,6 +12,8 @@ Notes for whoever maintains the repo: how the APK and the web version get built 
 | `assets/` | Source images for the Android icon and splash screen. |
 | `www/sw.js` | Offline cache for the web version. |
 | `scripts/android-theme.mjs` | Runs after `cap sync` and colours Android's status and navigation bars to match the app. |
+| `scripts/android-widget.mjs` | Runs after `cap sync` and adds the home screen widgets: copies `native/android/` into the Android project and registers them. |
+| `native/android/` | The widget's Android code (`java/`), layouts, colours and preview pictures (`res/`). The app sends it data through `widgetData()` in `www/index.html`. |
 
 The `android/` folder is generated fresh on every build, so it isn't in the repo.
 

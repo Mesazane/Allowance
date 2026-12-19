@@ -26,6 +26,8 @@ You give yourself an allowance every day, and whatever you don't spend carries o
 - **Got extra money?** Add it under *Money in* and choose: spread it over the rest of the month, or put it all on today (it pays back any debt first).
 - **Changed your daily budget?** It counts from today. Days that already happened keep the budget they had.
 - **Made a mistake?** *Setup → Recent changes* lets you undo any of your last 20 changes.
+- **Home screen widget (Android):** a small one with both rings and today's amount, or a wide one that adds the month and a **+** button for adding spending. It keeps counting up at midnight without opening the app.
+- **Light or dark, English or Bahasa Indonesia:** tap ☾/☀ next to the bell to switch themes, or pick *Same as phone* in Setup. The language is in Setup and on the welcome screen, and starts out matching your phone.
 
 The app also suggests a daily budget (what's left after recurring payments ÷ days in the month, rounded down to the thousand), and the 🔔 bell lets you know when payments come out, when something's due next month, when your daily budget won't fit, and when it's time for a backup.
 
@@ -39,7 +41,7 @@ The thin inner ring shows how much of the month's budget is left. The thick oute
 
 ## Get it
 
-**Android**: download `jatah.apk` from the [latest release](https://github.com/d4nzk/jatah/releases/latest) on your phone and open it. Android will ask you to allow installing apps from your browser the first time. New versions install over the old one and keep your data.
+**Android**: download `jatah.apk` from the [latest release](https://github.com/d4nzk/jatah/releases/latest) on your phone and open it. Android will ask you to allow installing apps from your browser the first time. New versions install over the old one and keep your data. To add the widget, long-press your home screen → *Widgets* → *Jatah.*
 
 **iPhone, or any phone**: open **[d4nzk.github.io/jatah](https://d4nzk.github.io/jatah/)**.
 - iPhone: in Safari, tap *Share* → *Add to Home Screen*.

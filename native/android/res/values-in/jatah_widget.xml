@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="jatah_widget_small_desc">Jatah hari ini dan bulan ini sekilas</string>
+    <string name="jatah_widget_wide_desc">Jatah hari ini, bulan ini, dan tombol untuk menambah pengeluaran</string>
+    <string name="jatah_widget_rings">Lingkaran jatah hari ini dan bulan ini</string>
+    <string name="jatah_widget_available">Sisa hari ini</string>
+    <string name="jatah_widget_open">Buka Jatah.</string>
+    <string name="jatah_widget_add">Tambah pengeluaran</string>
+</resources>

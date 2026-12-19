@@ -1,6 +1,6 @@
 {
   "name": "jatah",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "private": true,
   "description": "Jatah. A daily allowance budget tracker that keeps everything on your phone.",
   "scripts": {
@@ -9,7 +9,7 @@
     "android:sync": "cap sync android",
     "android:open": "cap open android",
     "android:run": "cap run android",
-    "capacitor:sync:after": "node scripts/android-theme.mjs"
+    "capacitor:sync:after": "node scripts/android-theme.mjs && node scripts/android-widget.mjs"
   },
   "dependencies": {
     "@capacitor/android": "^7.0.0",

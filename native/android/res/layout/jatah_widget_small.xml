@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/jw_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/jatah_widget_bg"
+    android:padding="10dp">
+
+    <ImageView
+        android:id="@+id/jw_rings"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:layout_gravity="center"
+        android:contentDescription="@string/jatah_widget_rings"
+        android:scaleType="fitCenter"
+        android:src="@drawable/jatah_widget_preview_small" />
+</FrameLayout>
