@@ -303,14 +303,12 @@ private fun NavBar(vm: AppVM, backdrop: Backdrop?, modifier: Modifier) {
         }
         return
     }
-    // Liquid Glass: a floating capsule with a droplet that slides to the current tab.
+    // Liquid Glass: a floating capsule with a droplet that slides to the current tab. Held, the droplet
+    // lifts off the bar as a clear magnifying lens over the tabs.
     Box(modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 14.dp, vertical = 12.dp)) {
-        GlassBox(
-            backdrop, 34.dp, cs.surfaceContainerLow.copy(alpha = 0.42f), modifier = Modifier.fillMaxWidth().height(70.dp),
-            blur = 4.dp, refraction = 20.dp,
-        ) {
-            BoxWithConstraints(Modifier.fillMaxSize().padding(6.dp)) {
-                val cw: Dp = maxWidth / 5
+        val bar = rememberBackdrop()
+        BoxWithConstraints(Modifier.fillMaxWidth().height(70.dp)) {
+                val cw: Dp = (maxWidth - 12.dp) / 5
                 val cwPx = with(LocalDensity.current) { cw.toPx() }
                 val idx = TABS.indexOf(vm.tab).coerceAtLeast(0)
                 val haptic = LocalHapticFeedback.current
@@ -377,14 +375,19 @@ private fun NavBar(vm: AppVM, backdrop: Backdrop?, modifier: Modifier) {
                         if (target != idx) pick(TABS[target])
                     }
                 }
-                Box(Modifier.fillMaxSize().then(drag)) {
-                    val up = ((lift.value - 1f) / 0.18f).coerceIn(0f, 1f) // 0 resting, 1 held
+                val up = ((lift.value - 1f) / 0.18f).coerceIn(0f, 1f) // 0 resting, 1 held
+                GlassBox(
+                    backdrop, 34.dp, cs.surfaceContainerLow.copy(alpha = 0.42f), modifier = Modifier.fillMaxSize().backdropSource(bar),
+                    blur = 4.dp, refraction = 20.dp,
+                ) {
+                Box(Modifier.fillMaxSize().padding(6.dp).then(drag)) {
                     Box(
                         Modifier.offset { IntOffset(x.value.roundToInt(), 0) }.width(cw).fillMaxHeight()
                             .graphicsLayer {
                                 scaleX = squish.value * lift.value
                                 scaleY = (2f - squish.value) * (1f + (lift.value - 1f) * 0.45f)
                             }
+                            .graphicsLayer { alpha = 1f - up } // the lens below takes over while held
                             .clip(RoundedCornerShape(28.dp))
                             .background(cs.primaryContainer.copy(alpha = 0.72f - 0.22f * up))
                             .border(
@@ -418,7 +421,23 @@ private fun NavBar(vm: AppVM, backdrop: Backdrop?, modifier: Modifier) {
                         }
                     }
                 }
-            }
+                }
+                // The magnifying lens: wider than a tab and taller than the bar, centred on the droplet.
+                if (up > 0.01f) {
+                    val lw = cw + 24.dp * up
+                    val lh = 70.dp + 16.dp * up
+                    val pad = with(LocalDensity.current) { 6.dp.toPx() }
+                    val lwPx = with(LocalDensity.current) { lw.toPx() }
+                    val lhPx = with(LocalDensity.current) { lh.toPx() }
+                    val barPx = with(LocalDensity.current) { 70.dp.toPx() }
+                    Box(
+                        Modifier
+                            .offset { IntOffset((pad + x.value + cwPx / 2f - lwPx / 2f).roundToInt(), ((barPx - lhPx) / 2f).roundToInt()) }
+                            .size(lw, lh)
+                            .graphicsLayer { alpha = up }
+                            .magnifier(backdrop, bar, zoom = 1f + 0.32f * up, dark = LocalDark.current),
+                    )
+                }
         }
     }
 }

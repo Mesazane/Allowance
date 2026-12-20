@@ -34,6 +34,7 @@ import androidx.compose.ui.graphics.asComposeRenderEffect
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
@@ -286,4 +287,128 @@ fun GlassBox(
         else -> Modifier.background(solid, shape)
     }
     Box(modifier.then(m).clip(shape), content = content)
+}
+
+// ---------- magnifier: the tab bar droplet while it's held ----------
+
+private const val MAG_SRC = """
+uniform shader content;
+uniform float2 origin;
+uniform float2 size;
+uniform float radius;
+uniform float zoom;
+uniform float bezel;
+uniform float refraction;
+uniform float dispersion;
+uniform float rim;
+uniform float rimWidth;
+
+float sdRR(float2 p, float2 b, float r) {
+    float2 q = abs(p) - b + float2(r);
+    return length(max(q, float2(0.0))) + min(max(q.x, q.y), 0.0) - r;
+}
+
+float4 main(float2 coord) {
+    float2 hs = size * 0.5;
+    float2 p = coord - origin - hs;
+    float d = sdRR(p, hs, radius);
+    float a = clamp(0.5 - d, 0.0, 1.0);
+    if (a <= 0.0) {
+        return float4(0.0);
+    }
+    float2 n = float2(
+        sdRR(p + float2(1.0, 0.0), hs, radius) - sdRR(p - float2(1.0, 0.0), hs, radius),
+        sdRR(p + float2(0.0, 1.0), hs, radius) - sdRR(p - float2(0.0, 1.0), hs, radius));
+    float nl = length(n);
+    n = nl > 0.0001 ? n / nl : float2(0.0);
+
+    // Magnified from the middle, and bent further in along the thick rim, splitting the colours there.
+    float e = clamp(1.0 + d / bezel, 0.0, 1.0);
+    float2 off = -n * refraction * e * e;
+    float2 c = origin + hs + p / zoom + off;
+    float2 dv = off * dispersion;
+    float4 g = float4(content.eval(c));
+    float cr = float(content.eval(c - dv).r);
+    float cb = float(content.eval(c + dv).b);
+    float3 col = float3(cr, g.g, cb);
+    float ca = max(g.a, 0.0);
+
+    float2 L = normalize(float2(-0.55, -0.85));
+    float f = dot(n, L);
+    float rw = clamp(1.0 + d / rimWidth, 0.0, 1.0);
+    rw = rw * rw;
+    float hl = rim * rw * (0.25 + 0.75 * max(f, 0.0)) + rim * 0.45 * rw * max(-f, 0.0);
+    // A faint sheen so the lens reads as glass even over empty space.
+    float sheen = 0.06 * e;
+    col = clamp(col + float3(hl + sheen), 0.0, 1.0);
+    float outA = clamp(ca + hl + sheen, 0.0, 1.0);
+    return float4(col * a, outA * a);
+}
+"""
+
+@RequiresApi(33)
+private class Magnifier private constructor(private val shader: RuntimeShader) {
+    fun effect(w: Float, h: Float, m: Float, r: Float, zoom: Float, bezel: Float, refr: Float, disp: Float, rim: Float, rimW: Float): RenderEffect {
+        shader.setFloatUniform("origin", m, m)
+        shader.setFloatUniform("size", w, h)
+        shader.setFloatUniform("radius", r)
+        shader.setFloatUniform("zoom", zoom)
+        shader.setFloatUniform("bezel", bezel)
+        shader.setFloatUniform("refraction", refr)
+        shader.setFloatUniform("dispersion", disp)
+        shader.setFloatUniform("rim", rim)
+        shader.setFloatUniform("rimWidth", rimW)
+        return android.graphics.RenderEffect.createRuntimeShaderEffect(shader, "content").asComposeRenderEffect()
+    }
+
+    companion object {
+        private var broken = false
+        fun create(): Magnifier? = if (broken) null else try {
+            Magnifier(RuntimeShader(MAG_SRC))
+        } catch (t: Throwable) {
+            broken = true
+            null
+        }
+    }
+}
+
+/**
+ * A clear glass lens that shows what is under it bigger: [under] (the screen behind) and then [over]
+ * (the tab bar), magnified [zoom] times from the lens's middle. On Android 13+ the rim also bends and
+ * splits the light like the bar's glass; older phones get the plain magnified view.
+ */
+fun Modifier.magnifier(under: Backdrop?, over: Backdrop, zoom: Float, dark: Boolean): Modifier = composed {
+    val layer = rememberGraphicsLayer()
+    val mag = remember { if (Build.VERSION.SDK_INT >= 33) Magnifier.create() else null }
+    val pos = remember { PosHolder() }
+    this
+        .onGloballyPositioned { pos.origin = it.positionInRoot() }
+        .drawBehind {
+            val w = size.width
+            val h = size.height
+            if (w < 2f || h < 2f) return@drawBehind
+            val r = min(w, h) / 2f
+            val m = 24.dp.toPx().roundToInt()
+            layer.record(size = IntSize(w.roundToInt() + 2 * m, h.roundToInt() + 2 * m)) {
+                under?.layer?.let { src -> translate(under.origin.x - pos.origin.x + m, under.origin.y - pos.origin.y + m) { drawLayer(src) } }
+                over.layer?.let { src -> translate(over.origin.x - pos.origin.x + m, over.origin.y - pos.origin.y + m) { drawLayer(src) } }
+            }
+            layer.topLeft = IntOffset(-m, -m)
+            val shape = Path().apply { addRoundRect(RoundRect(0f, 0f, w, h, CornerRadius(r))) }
+            if (Build.VERSION.SDK_INT >= 33 && mag is Magnifier) {
+                layer.renderEffect = mag.effect(
+                    w, h, m.toFloat(), r, zoom,
+                    bezel = min(18.dp.toPx(), r), refr = 10.dp.toPx(), disp = 0.9f,
+                    rim = 0.6f, rimW = 1.6.dp.toPx(),
+                )
+                drawLayer(layer)
+            } else {
+                layer.renderEffect = null
+                clipPath(shape) {
+                    scale(zoom, Offset(w / 2f, h / 2f)) { drawLayer(layer) }
+                    drawPath(shape, Color.White.copy(alpha = 0.05f))
+                }
+            }
+            drawRim(shape, w, h, dark)
+        }
 }
