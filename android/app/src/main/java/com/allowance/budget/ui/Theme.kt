@@ -1,5 +1,6 @@
 package com.allowance.budget.ui
 
+import android.content.Context
 import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.ColorScheme
@@ -117,6 +118,19 @@ private val StateDark = StateColors(
     debt = MoneyColors(Color(0xFFEE9C97), Color(0xFF402624), Color(0xFFF4B1AC)),
 )
 
+fun stateColors(dark: Boolean) = if (dark) StateDark else StateLight
+
+/** The colour scheme for a colours setting (Setup > Appearance > Colors). Also used by the home screen widgets. */
+fun appColorScheme(ctx: Context, colors: String, dark: Boolean): ColorScheme {
+    val hue = colorHue(colors)
+    return when {
+        colors == "dynamic" && Build.VERSION.SDK_INT >= 31 -> if (dark) dynamicDarkColorScheme(ctx) else dynamicLightColorScheme(ctx)
+        hue != null && colors != "latte" -> hueScheme(hue, dark)
+        dark -> LatteDark
+        else -> LatteLight
+    }
+}
+
 val LocalStateColors = staticCompositionLocalOf { StateLight }
 val LocalDark = staticCompositionLocalOf { false }
 
@@ -133,15 +147,8 @@ private val AppTypography = base.copy(
 @Composable
 fun AllowanceTheme(colors: String, content: @Composable () -> Unit) {
     val dark = isSystemInDarkTheme()
-    val ctx = LocalContext.current
-    val hue = colorHue(colors)
-    val scheme: ColorScheme = when {
-        colors == "dynamic" && Build.VERSION.SDK_INT >= 31 -> if (dark) dynamicDarkColorScheme(ctx) else dynamicLightColorScheme(ctx)
-        hue != null && colors != "latte" -> hueScheme(hue, dark)
-        dark -> LatteDark
-        else -> LatteLight
-    }
-    CompositionLocalProvider(LocalStateColors provides if (dark) StateDark else StateLight, LocalDark provides dark) {
+    val scheme = appColorScheme(LocalContext.current, colors, dark)
+    CompositionLocalProvider(LocalStateColors provides stateColors(dark), LocalDark provides dark) {
         MaterialTheme(colorScheme = scheme, typography = AppTypography) {
             // Text and icons take this colour unless told otherwise. Without it they'd be black, even in dark mode.
             CompositionLocalProvider(LocalContentColor provides scheme.onSurface, content = content)

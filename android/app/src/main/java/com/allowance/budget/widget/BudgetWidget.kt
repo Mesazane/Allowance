@@ -17,6 +17,8 @@ import android.net.Uri
 import android.os.Build
 import android.widget.RemoteViews
 import androidx.appcompat.app.AppCompatDelegate
+import androidx.compose.material3.ColorScheme
+import androidx.compose.ui.graphics.toArgb
 import com.allowance.budget.MainActivity
 import com.allowance.budget.Money
 import com.allowance.budget.R
@@ -27,6 +29,8 @@ import com.allowance.budget.moneyState
 import com.allowance.budget.rp
 import com.allowance.budget.summary
 import com.allowance.budget.todayStr
+import com.allowance.budget.ui.appColorScheme
+import com.allowance.budget.ui.stateColors
 import java.util.Calendar
 import kotlin.math.min
 
@@ -76,37 +80,33 @@ abstract class BudgetWidget : AppWidgetProvider() {
             am.setAndAllowWhileIdle(AlarmManager.RTC, c.timeInMillis, pi)
         }
 
-        // The Latte palette from ui/Theme.kt: light, dark.
-        private class Pair2(val day: Int, val night: Int) { fun of(n: Boolean) = if (n) night else day }
-        private fun p(d: Long, n: Long) = Pair2(d.toInt(), n.toInt())
-        private val INK = p(0xFF4A3B30, 0xFFF2E7DB)
-        private val MUTED = p(0xFF8A7766, 0xFFB19F8E)
-        private val LINE = p(0xFFEBDFD2, 0xFF3B3129)
-        private val ACCENT = p(0xFFB08968, 0xFFCBA383)
-        private val SAFE = Triple(p(0xFF93C5A0, 0xFF94C9A1), p(0xFFE4F2E7, 0xFF25332A), p(0xFF4C8A5D, 0xFFA9D9B5))
-        private val DANGER = Triple(p(0xFFF3B37C, 0xFFF2B784), p(0xFFFDEBD9, 0xFF3D2E20), p(0xFFB4692B, 0xFFF6C79D))
-        private val DEBT = Triple(p(0xFFEC9590, 0xFFEE9C97), p(0xFFFBE1DF, 0xFF402624), p(0xFFB54C47, 0xFFF4B1AC))
+        /**
+         * The widget's colours in one mode, from the same colour scheme as the app (Setup > Appearance > Colors):
+         * Adaptive colors (Material You), a colour theme, or a custom colour.
+         */
+        private class Palette(val night: Boolean, scheme: ColorScheme) {
+            val bg = scheme.surfaceContainerLow.toArgb()
+            val ink = scheme.onSurface.toArgb()
+            val muted = scheme.onSurfaceVariant.toArgb()
+            val line = scheme.surfaceVariant.toArgb()
+            val accent = scheme.primary.toArgb()
+            val onAccent = scheme.onPrimary.toArgb()
+            val money = stateColors(night)
 
-        /** Ring fill, ring background and text colour for one state in one mode. */
-        private class Look(val fill: Int, val soft: Int, val ink: Int)
-
-        private fun look(st: Money?, night: Boolean): Look {
-            val t = when (st) {
-                Money.Debt -> DEBT
-                Money.Danger -> DANGER
-                Money.Safe -> SAFE
-                null -> return Look(ACCENT.of(night), LINE.of(night), MUTED.of(night))
-            }
-            return Look(t.first.of(night), t.second.of(night), t.third.of(night))
+            /** Ring fill, ring background and text colour for a money state (none: before setup). */
+            fun look(st: Money?): Look = if (st == null) Look(accent, line, muted)
+            else money.of(st).let { Look(it.fill.toArgb(), it.soft.toArgb(), it.ink.toArgb()) }
         }
+
+        private class Look(val fill: Int, val soft: Int, val ink: Int)
 
         private fun isNight(ctx: Context) =
             ctx.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
 
-        /** Text colour that follows the phone's light/dark mode. Android 12+ switches it by itself. */
-        private fun textColor(ctx: Context, v: RemoteViews, id: Int, day: Int, night: Int) {
-            if (Build.VERSION.SDK_INT >= 31) v.setColorInt(id, "setTextColor", day, night)
-            else v.setTextColor(id, if (isNight(ctx)) night else day)
+        /** Sets a colour that follows light/dark: Android 12+ switches it by itself, older phones get the current one. */
+        private fun color(ctx: Context, v: RemoteViews, id: Int, method: String, day: Int, night: Int) {
+            if (Build.VERSION.SDK_INT >= 31) v.setColorInt(id, method, day, night)
+            else v.setInt(id, method, if (isNight(ctx)) night else day)
         }
 
         /** The app's own language (Setup > Language), which a widget doesn't get by itself on Android 12 and older. */
@@ -123,7 +123,8 @@ abstract class BudgetWidget : AppWidgetProvider() {
             val t = Txt(ctx)
             val v = RemoteViews(appCtx.packageName, if (wide) R.layout.widget_wide else R.layout.widget_small)
 
-            val state = Store(appCtx).load()
+            val store = Store(appCtx)
+            val state = store.load()
             val td = todayStr()
             val s = if (state.setupDone) summary(state, td.take(7), dayOf(td)) else null
 
@@ -146,9 +147,15 @@ abstract class BudgetWidget : AppWidgetProvider() {
                 Money.Safe -> t.s(R.string.st_safe)
                 null -> ""
             }
-            // Both looks are drawn; Android shows the light or dark one by itself when the phone's theme changes.
-            val day = look(st, false)
-            val dark = look(st, true)
+
+            // A light and a dark version, which Android swaps by itself when the phone's mode changes.
+            // With Theme set to Light or Dark in the app, both are that one, like the app.
+            val colors = store.colors
+            val forced = when (store.theme) { "light" -> false; "dark" -> true; else -> null }
+            val dayP = (forced ?: false).let { Palette(it, appColorScheme(appCtx, colors, it)) }
+            val nightP = (forced ?: true).let { Palette(it, appColorScheme(appCtx, colors, it)) }
+            val day = dayP.look(st)
+            val dark = nightP.look(st)
             val debt = st == Money.Debt
             val amount = if (s == null) t.s(R.string.widget_open) else rp(s.available)
             val month = when {
@@ -157,24 +164,28 @@ abstract class BudgetWidget : AppWidgetProvider() {
                 else -> t.s(R.string.widget_monthLeft, "x" to rp(s.leftInMonth))
             }
 
+            color(ctx, v, R.id.w_bg, "setColorFilter", dayP.bg, nightP.bg)
             if (wide) {
-                v.setImageViewBitmap(R.id.w_rings, rings(256, false, day, ring, mRing, mOver))
-                v.setImageViewBitmap(R.id.w_rings_dark, rings(256, true, dark, ring, mRing, mOver))
-                // Plain text takes its colour from the day/night colour files; only the coloured bits are set here.
+                v.setImageViewBitmap(R.id.w_rings, rings(256, dayP, day, ring, mRing, mOver))
+                v.setImageViewBitmap(R.id.w_rings_dark, rings(256, nightP, dark, ring, mRing, mOver))
                 v.setTextViewText(R.id.w_label, if (s == null) t.s(R.string.app_name) else t.s(R.string.today_available))
+                color(ctx, v, R.id.w_label, "setTextColor", dayP.muted, nightP.muted)
                 v.setTextViewText(R.id.w_amount, amount)
-                if (debt) textColor(ctx, v, R.id.w_amount, day.ink, dark.ink)
+                color(ctx, v, R.id.w_amount, "setTextColor", if (debt) day.ink else dayP.ink, if (debt) dark.ink else nightP.ink)
                 v.setTextViewText(R.id.w_status, if (label.isEmpty()) "" else "● $label")
-                textColor(ctx, v, R.id.w_status, day.ink, dark.ink)
+                color(ctx, v, R.id.w_status, "setTextColor", day.ink, dark.ink)
                 v.setTextViewText(R.id.w_month, month)
-                if (mOver) textColor(ctx, v, R.id.w_month, DEBT.third.day, DEBT.third.night)
+                color(ctx, v, R.id.w_month, "setTextColor",
+                    if (mOver) dayP.money.debt.ink.toArgb() else dayP.muted, if (mOver) nightP.money.debt.ink.toArgb() else nightP.muted)
+                color(ctx, v, R.id.w_add_bg, "setColorFilter", dayP.accent, nightP.accent)
+                color(ctx, v, R.id.w_add_plus, "setColorFilter", dayP.onAccent, nightP.onAccent)
                 val add = Intent(Intent.ACTION_VIEW, Uri.parse("allowance://add?type=spend"))
                     .setPackage(appCtx.packageName).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 v.setOnClickPendingIntent(R.id.w_add, PendingIntent.getActivity(appCtx, 2, add, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE))
             } else {
                 val todayWord = t.s(R.string.legend_today).uppercase(t.locale)
-                v.setImageViewBitmap(R.id.w_rings, rings(360, false, day, ring, mRing, mOver, amount, label, todayWord, if (debt) day.ink else INK.day, day.ink))
-                v.setImageViewBitmap(R.id.w_rings_dark, rings(360, true, dark, ring, mRing, mOver, amount, label, todayWord, if (debt) dark.ink else INK.night, dark.ink))
+                v.setImageViewBitmap(R.id.w_rings, rings(360, dayP, day, ring, mRing, mOver, amount, label, todayWord, if (debt) day.ink else dayP.ink, day.ink))
+                v.setImageViewBitmap(R.id.w_rings_dark, rings(360, nightP, dark, ring, mRing, mOver, amount, label, todayWord, if (debt) dark.ink else nightP.ink, dark.ink))
             }
 
             val open = Intent(appCtx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -184,7 +195,7 @@ abstract class BudgetWidget : AppWidgetProvider() {
 
         /** Draws both rings (and, for the small widget, the amount and state inside them). */
         private fun rings(
-            size: Int, night: Boolean, look: Look, ring: Float, mRing: Float, mOver: Boolean,
+            size: Int, pal: Palette, look: Look, ring: Float, mRing: Float, mOver: Boolean,
             amount: String? = null, status: String? = null, todayWord: String? = null, amountColor: Int = 0, statusColor: Int = 0,
         ): Bitmap {
             val b = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
@@ -204,10 +215,10 @@ abstract class BudgetWidget : AppWidgetProvider() {
             cv.drawArc(o1, 0f, 360f, false, p)
             if (ring > 0.005f) { p.color = look.fill; cv.drawArc(o1, -90f, 360f * min(1f, ring), false, p) }
             p.strokeWidth = w2
-            p.color = LINE.of(night)
+            p.color = pal.line
             cv.drawArc(o2, 0f, 360f, false, p)
             if (mRing > 0.005f) {
-                p.color = if (mOver) DEBT.first.of(night) else ACCENT.of(night)
+                p.color = if (mOver) pal.money.debt.fill.toArgb() else pal.accent
                 cv.drawArc(o2, -90f, 360f * min(1f, mRing), false, p)
             }
 
@@ -223,7 +234,7 @@ abstract class BudgetWidget : AppWidgetProvider() {
 
                 val lp = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                     textAlign = Paint.Align.CENTER; typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-                    textSize = s * 0.052f; letterSpacing = 0.08f; color = MUTED.of(night)
+                    textSize = s * 0.052f; letterSpacing = 0.08f; color = pal.muted
                 }
                 if (!status.isNullOrEmpty() && todayWord != null) cv.drawText(todayWord, mid, base - ts - s * 0.02f, lp)
                 if (!status.isNullOrEmpty()) {

@@ -101,11 +101,12 @@ class AppVM(app: Application) : AndroidViewModel(app) {
     }
 
     fun changeStyle(v: String) { style = v; store.style = v }
-    fun changeColors(v: String) { colors = v; store.colors = v }
+    fun changeColors(v: String) { colors = v; store.colors = v; BudgetWidget.updateAll(getApplication()) }
 
     /** Light, dark or follow the phone. Android redraws the screen in the new mode (the data stays put). */
     fun changeTheme(v: String) {
         theme = v; store.theme = v
+        BudgetWidget.updateAll(getApplication())
         androidx.appcompat.app.AppCompatDelegate.setDefaultNightMode(nightMode(v))
     }
 

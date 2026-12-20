@@ -2,15 +2,24 @@
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/w_root"
     android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:background="@drawable/widget_bg"
-    android:padding="10dp">
+    android:layout_height="match_parent">
+
+    <!-- The card: a white shape tinted with the app's colours. -->
+    <ImageView
+        android:id="@+id/w_bg"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:importantForAccessibility="no"
+        android:scaleType="fitXY"
+        android:src="@drawable/widget_bg"
+        android:tint="@color/widget_bg" />
 
     <ImageView
         android:id="@+id/w_rings"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:layout_gravity="center"
+        android:layout_margin="10dp"
         android:contentDescription="@string/widget_rings"
         android:scaleType="fitCenter"
         android:src="@drawable/widget_preview_small"
@@ -21,6 +30,7 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:layout_gravity="center"
+        android:layout_margin="10dp"
         android:contentDescription="@string/widget_rings"
         android:scaleType="fitCenter"
         android:src="@drawable/widget_preview_small"
