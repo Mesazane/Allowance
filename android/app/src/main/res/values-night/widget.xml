@@ -5,6 +5,6 @@
     <color name="widget_muted">#B19F8E</color>
     <color name="widget_accent">#CBA383</color>
     <color name="widget_on_accent">#2A1F17</color>
-    <integer name="widget_show_day">8</integer>
+    <integer name="widget_show_day">2</integer>
     <integer name="widget_show_night">0</integer>
 </resources>

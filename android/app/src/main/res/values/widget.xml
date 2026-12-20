@@ -6,9 +6,9 @@
     <color name="widget_muted">#8A7766</color>
     <color name="widget_accent">#B08968</color>
     <color name="widget_on_accent">#FFFFFF</color>
-    <!-- Which ring picture shows: the light one by day, the dark one at night (0 = visible, 8 = gone). -->
+    <!-- Which ring picture shows: the light one by day, the dark one at night (the XML visibility values: 0 = visible, 2 = gone; not View.GONE, which is 8). -->
     <integer name="widget_show_day">0</integer>
-    <integer name="widget_show_night">8</integer>
+    <integer name="widget_show_night">2</integer>
     <string name="widget_small_desc">Today\'s budget and the month at a glance</string>
     <string name="widget_wide_desc">Today\'s budget, the month, and a button to add spending</string>
     <string name="widget_rings">Today and month budget rings</string>
