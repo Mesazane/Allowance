@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="widget_bg">#28211C</color>
+    <color name="widget_ink">#F2E7DB</color>
+    <color name="widget_muted">#B19F8E</color>
+    <color name="widget_accent">#CBA383</color>
+    <color name="widget_on_accent">#2A1F17</color>
+    <integer name="widget_show_day">8</integer>
+    <integer name="widget_show_night">0</integer>
+</resources>

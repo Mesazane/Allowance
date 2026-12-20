@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_small_desc">Jatah hari ini dan bulan ini sekilas</string>
+    <string name="widget_wide_desc">Jatah hari ini, bulan ini, dan tombol untuk menambah pengeluaran</string>
+    <string name="widget_rings">Lingkaran jatah hari ini dan bulan ini</string>
+    <string name="widget_monthLeft">Bulan ini: sisa {x}</string>
+    <string name="widget_open">Buka Allowance.</string>
+    <string name="widget_openHint">untuk melihat anggaranmu di sini</string>
+    <string name="widget_add">Tambah pengeluaran</string>
+</resources>

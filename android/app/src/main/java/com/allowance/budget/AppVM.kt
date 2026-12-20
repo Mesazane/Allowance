@@ -6,6 +6,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
+import com.allowance.budget.widget.BudgetWidget
 import org.json.JSONObject
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
@@ -85,8 +86,9 @@ class AppVM(app: Application) : AndroidViewModel(app) {
         state = f(state)
         store.save(state)
         history = store.history()
+        BudgetWidget.updateAll(getApplication())
     }
-    private fun quiet(f: (AppState) -> AppState) { state = f(state); store.save(state) }
+    private fun quiet(f: (AppState) -> AppState) { state = f(state); store.save(state); BudgetWidget.updateAll(getApplication()) }
 
     fun showToast(text: String, label: String? = null, action: (() -> Unit)? = null) {
         toast = ToastMsg(System.nanoTime(), text, label, action)

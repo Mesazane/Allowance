@@ -8,6 +8,7 @@ import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
 import com.allowance.budget.ui.AllowanceApp
+import com.allowance.budget.widget.BudgetWidget
 
 // AppCompatActivity (not plain ComponentActivity) so the in-app language picker can switch the app's
 // language with AppCompatDelegate.setApplicationLocales on every Android version.
@@ -47,5 +48,11 @@ class MainActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         vm.refreshDay()
+    }
+
+    // Leaving the app: bring the home screen widgets up to date (a new day, or a new in-app language).
+    override fun onStop() {
+        super.onStop()
+        BudgetWidget.updateAll(this)
     }
 }
