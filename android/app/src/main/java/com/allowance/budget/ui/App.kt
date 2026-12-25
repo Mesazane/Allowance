@@ -39,6 +39,7 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
@@ -99,6 +100,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch
@@ -305,9 +307,10 @@ private fun NavBar(vm: AppVM, backdrop: Backdrop?, modifier: Modifier) {
         return
     }
     // Liquid Glass: a floating capsule with a droplet that slides to the current tab. Held, the droplet
-    // lifts off the bar as a clear magnifying lens over the tabs.
+    // turns into a clear lens lying on the bar, with the tabs under it in the accent colour.
     Box(modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 14.dp, vertical = 12.dp)) {
-        val bar = rememberBackdrop()
+        val bar = rememberBackdrop() // the bar's glass alone, without the tabs
+        val lit = rememberBackdrop() // the tabs in the accent colour, only seen through the lens
         BoxWithConstraints(Modifier.fillMaxWidth().height(70.dp)) {
                 val cw: Dp = (maxWidth - 12.dp) / 5
                 val cwPx = with(LocalDensity.current) { cw.toPx() }
@@ -380,7 +383,7 @@ private fun NavBar(vm: AppVM, backdrop: Backdrop?, modifier: Modifier) {
                 GlassBox(
                     backdrop, 34.dp, cs.surfaceContainerHigh.copy(alpha = 0.6f), modifier = Modifier.fillMaxSize().backdropSource(bar),
                     blur = 4.dp, refraction = 20.dp,
-                ) {
+                ) {}
                 Box(Modifier.fillMaxSize().padding(6.dp).then(drag)) {
                     Box(
                         Modifier.offset { IntOffset(x.value.roundToInt(), 0) }.width(cw).fillMaxHeight()
@@ -397,48 +400,64 @@ private fun NavBar(vm: AppVM, backdrop: Backdrop?, modifier: Modifier) {
                                 RoundedCornerShape(28.dp),
                             ),
                     )
-                    Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
-                        TABS.forEachIndexed { i, k ->
-                            if (k == "add") {
-                                Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                                    Box(
-                                        Modifier.size(52.dp).clip(CircleShape).background(cs.primary.copy(alpha = 0.9f))
-                                            .border(1.dp, Brush.linearGradient(listOf(Color.White.copy(alpha = 0.75f), Color.White.copy(alpha = 0.1f))), CircleShape)
-                                            .clickable(onClick = add),
-                                        contentAlignment = Alignment.Center,
-                                    ) { Icon(AppIcons.Plus, t.s(R.string.add_aria), tint = cs.onPrimary, modifier = Modifier.size(26.dp)) }
-                                }
-                            } else {
-                                // While the droplet is held, the tab under it lights up instead of the current one.
-                                val on = if (dragging) hover == i else vm.tab == k
-                                Column(
-                                    Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(26.dp)).clickable { pick(k) },
-                                    horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
-                                ) {
-                                    TabIcon(k, plays[k] ?: 0, if (on) LocalAccentInk.current else cs.onSurfaceVariant)
-                                    Text(t.s(label[k]!!), fontSize = 11.5.sp, fontWeight = if (on) FontWeight.Bold else FontWeight.SemiBold, color = if (on) cs.onSurface else cs.onSurfaceVariant, maxLines = 1)
-                                }
-                            }
-                        }
-                    }
+                    // Once the lens covers it, the current tab goes plain: only the lens shows the accent.
+                    NavTabs(vm.tab.takeIf { !dragging || up < 0.5f }, false, plays, { t.s(label[it]!!) }, add, ::pick)
                 }
-                }
-                // The magnifying lens: wider than a tab and taller than the bar, centred on the droplet.
                 if (up > 0.01f) {
-                    val lw = cw + 24.dp * up
-                    val lh = 70.dp + 16.dp * up
-                    val pad = with(LocalDensity.current) { 6.dp.toPx() }
+                    Box(Modifier.fillMaxSize().clearAndSetSemantics {}.backdropSource(lit, show = false).padding(6.dp)) {
+                        NavTabs(null, true, plays, { t.s(label[it]!!) }, null, null)
+                    }
+                    // The lens: a little wider than a tab and a little taller than the bar, centred on the droplet.
+                    // It is taller than the space it's in, and requiredSize centres it there by itself: with size()
+                    // it would be cut to the bar's height, and an offset for the full height would push it up.
+                    val lw = cw * (1f + 0.28f * up)
                     val lwPx = with(LocalDensity.current) { lw.toPx() }
-                    val lhPx = with(LocalDensity.current) { lh.toPx() }
-                    val barPx = with(LocalDensity.current) { 70.dp.toPx() }
+                    val pad = with(LocalDensity.current) { 6.dp.toPx() }
                     Box(
                         Modifier
-                            .offset { IntOffset((pad + x.value + cwPx / 2f - lwPx / 2f).roundToInt(), ((barPx - lhPx) / 2f).roundToInt()) }
-                            .size(lw, lh)
+                            .offset { IntOffset((pad + x.value + cwPx / 2f - lwPx / 2f).roundToInt(), 0) }
+                            .requiredSize(lw, 70.dp + 6.dp * up)
                             .graphicsLayer { alpha = up }
-                            .magnifier(backdrop, bar, zoom = 1f + 0.32f * up, dark = LocalDark.current),
+                            .magnifier(listOf(backdrop, bar, lit), zoom = 1f + 0.1f * up, dark = LocalDark.current),
                     )
                 }
+        }
+    }
+}
+
+/**
+ * The row of tabs. [current] is highlighted; [lit] draws every tab in the accent colour, for the lens.
+ * Without [add] and [pick] it is only a picture.
+ */
+@Composable
+private fun NavTabs(current: String?, lit: Boolean, plays: Map<String, Int>, label: (String) -> String, add: (() -> Unit)?, pick: ((String) -> Unit)?) {
+    val cs = MaterialTheme.colorScheme
+    val accent = LocalAccentInk.current
+    Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
+        TABS.forEach { k ->
+            if (k == "add") {
+                Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                    Box(
+                        Modifier.size(52.dp).clip(CircleShape).background(cs.primary.copy(alpha = 0.9f))
+                            .border(1.dp, Brush.linearGradient(listOf(Color.White.copy(alpha = 0.75f), Color.White.copy(alpha = 0.1f))), CircleShape)
+                            .then(if (add != null) Modifier.clickable(onClick = add) else Modifier),
+                        contentAlignment = Alignment.Center,
+                    ) { Icon(AppIcons.Plus, LocalTxt.current.s(R.string.add_aria), tint = cs.onPrimary, modifier = Modifier.size(26.dp)) }
+                }
+            } else {
+                val on = lit || k == current
+                Column(
+                    Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(26.dp)).then(if (pick != null) Modifier.clickable { pick(k) } else Modifier),
+                    horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
+                ) {
+                    // The lens's copy never plays the icon's animation: it would start over each time it appears.
+                    TabIcon(k, if (lit) 0 else plays[k] ?: 0, if (on) accent else cs.onSurfaceVariant)
+                    Text(
+                        label(k), fontSize = 11.5.sp, fontWeight = if (on) FontWeight.Bold else FontWeight.SemiBold,
+                        color = if (lit) accent else if (on) cs.onSurface else cs.onSurfaceVariant, maxLines = 1,
+                    )
+                }
+            }
         }
     }
 }

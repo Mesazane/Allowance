@@ -80,18 +80,21 @@ fun rememberBackdrop(): Backdrop {
     return b
 }
 
-/** Records this element's drawing so glass above it can show it. Does nothing when [b] is null. */
-fun Modifier.backdropSource(b: Backdrop?): Modifier =
+/**
+ * Records this element's drawing so glass above it can show it. Does nothing when [b] is null.
+ * With [show] false it is only recorded, and seen nowhere but through that glass.
+ */
+fun Modifier.backdropSource(b: Backdrop?, show: Boolean = true): Modifier =
     if (b == null) this
     else this
         .onGloballyPositioned { b.origin = it.positionInRoot() }
         .drawWithContent {
             val layer = b.layer
             if (layer == null) {
-                drawContent()
+                if (show) drawContent()
             } else {
                 layer.record { this@drawWithContent.drawContent() }
-                drawLayer(layer)
+                if (show) drawLayer(layer)
             }
         }
 
@@ -322,11 +325,12 @@ float4 main(float2 coord) {
     float nl = length(n);
     n = nl > 0.0001 ? n / nl : float2(0.0);
 
-    // Magnified from the middle, and bent further in along the thick rim, splitting the colours there.
+    // Clear in the middle, and bent along a round rim: nearly flat where it starts and steep at the very
+    // edge, so what is under the rim swells and folds over. The colours split most towards the corners.
     float e = clamp(1.0 + d / bezel, 0.0, 1.0);
-    float2 off = -n * refraction * e * e;
+    float2 off = -n * refraction * (1.0 - sqrt(max(1.0 - e * e, 0.0)));
     float2 c = origin + hs + p / zoom + off;
-    float2 dv = off * dispersion;
+    float2 dv = off * dispersion * abs(p.x * p.y) / (hs.x * hs.y);
     float4 g = float4(content.eval(c));
     float cr = float(content.eval(c - dv).r);
     float cb = float(content.eval(c + dv).b);
@@ -373,11 +377,10 @@ private class Magnifier private constructor(private val shader: RuntimeShader) {
 }
 
 /**
- * A clear glass lens that shows what is under it bigger: [under] (the screen behind) and then [over]
- * (the tab bar), magnified [zoom] times from the lens's middle. On Android 13+ the rim also bends and
- * splits the light like the bar's glass; older phones get the plain magnified view.
+ * A clear glass lens over [sources], drawn bottom to top, magnified [zoom] times from the lens's middle.
+ * On Android 13+ the rim also bends and splits the light; older phones get the plain magnified view.
  */
-fun Modifier.magnifier(under: Backdrop?, over: Backdrop, zoom: Float, dark: Boolean): Modifier = composed {
+fun Modifier.magnifier(sources: List<Backdrop?>, zoom: Float, dark: Boolean): Modifier = composed {
     val layer = rememberGraphicsLayer()
     val mag = remember { if (Build.VERSION.SDK_INT >= 33) Magnifier.create() else null }
     val pos = remember { PosHolder() }
@@ -390,15 +393,16 @@ fun Modifier.magnifier(under: Backdrop?, over: Backdrop, zoom: Float, dark: Bool
             val r = min(w, h) / 2f
             val m = 24.dp.toPx().roundToInt()
             layer.record(size = IntSize(w.roundToInt() + 2 * m, h.roundToInt() + 2 * m)) {
-                under?.layer?.let { src -> translate(under.origin.x - pos.origin.x + m, under.origin.y - pos.origin.y + m) { drawLayer(src) } }
-                over.layer?.let { src -> translate(over.origin.x - pos.origin.x + m, over.origin.y - pos.origin.y + m) { drawLayer(src) } }
+                sources.forEach { b ->
+                    b?.layer?.let { src -> translate(b.origin.x - pos.origin.x + m, b.origin.y - pos.origin.y + m) { drawLayer(src) } }
+                }
             }
             layer.topLeft = IntOffset(-m, -m)
             val shape = Path().apply { addRoundRect(RoundRect(0f, 0f, w, h, CornerRadius(r))) }
             if (Build.VERSION.SDK_INT >= 33 && mag is Magnifier) {
                 layer.renderEffect = mag.effect(
                     w, h, m.toFloat(), r, zoom,
-                    bezel = min(18.dp.toPx(), r), refr = 10.dp.toPx(), disp = 0.9f,
+                    bezel = min(14.dp.toPx(), r), refr = 16.dp.toPx(), disp = 0.5f,
                     rim = 0.6f, rimW = 1.6.dp.toPx(),
                 )
                 drawLayer(layer)
