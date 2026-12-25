@@ -308,7 +308,7 @@
     <string name="ob_laterS">No money coming in yet? Pick the month your budget begins.</string>
     <string name="ob_laterQ">Which month?</string>
     <string name="ob_laterHint">Your daily budget starts on {date}.</string>
-    <string name="ap_black">Full black</string>
+    <string name="ap_black">AMOLED Black</string>
     <string name="ap_blackS">Pure black background, for AMOLED screens</string>
     <string name="ap_hue">Color</string>
     <string name="ap_shade">Strength and brightness</string>

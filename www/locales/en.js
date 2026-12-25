@@ -132,7 +132,7 @@
     'ob.laterS': 'No money coming in yet? Pick the month your budget begins.',
     'ob.laterQ': 'Which month?',
     'ob.laterHint': 'Your daily budget starts on {date}.',
-    'ap.black': 'Full black',
+    'ap.black': 'AMOLED Black',
     'ap.blackS': 'Pure black background, for AMOLED screens',
     'ap.hue': 'Color',
     'ap.shade': 'Strength and brightness',

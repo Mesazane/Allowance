@@ -307,7 +307,7 @@
     <string name="ob_laterS">Belum ada uang masuk? Pilih bulan mulai anggaranmu.</string>
     <string name="ob_laterQ">Bulan apa?</string>
     <string name="ob_laterHint">Jatah harianmu mulai {date}.</string>
-    <string name="ap_black">Hitam penuh</string>
+    <string name="ap_black">AMOLED Black</string>
     <string name="ap_blackS">Latar hitam pekat untuk layar AMOLED</string>
     <string name="ap_hue">Warna</string>
     <string name="ap_shade">Kepekatan dan kecerahan</string>

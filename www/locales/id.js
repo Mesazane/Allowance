@@ -130,7 +130,7 @@
     'ob.laterS': 'Belum ada uang masuk? Pilih bulan mulai anggaranmu.',
     'ob.laterQ': 'Bulan apa?',
     'ob.laterHint': 'Jatah harianmu mulai {date}.',
-    'ap.black': 'Hitam penuh',
+    'ap.black': 'AMOLED Black',
     'ap.blackS': 'Latar hitam pekat untuk layar AMOLED',
     'ap.hue': 'Warna',
     'ap.shade': 'Kepekatan dan kecerahan',
