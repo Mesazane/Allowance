@@ -7,6 +7,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
@@ -46,7 +47,12 @@ private fun hold(p: Float, rise: Float, fall: Float): Float = when {
  * - setup: the top knob slides left and the bottom one right, and back
  */
 @Composable
-fun TabIcon(tab: String, play: Int, tint: Color, modifier: Modifier = Modifier.size(23.dp)) {
+fun TabIcon(tab: String, play: Int, tint: Color, modifier: Modifier = Modifier.size(23.dp)) =
+    TabIcon(tab, rememberTabPlay(tab, play), tint, modifier)
+
+/** How far a tab icon's animation is: it runs from 0 to 1 whenever [play] goes up. */
+@Composable
+fun rememberTabPlay(tab: String, play: Int): State<Float> {
     val p = remember { Animatable(1f) }
     LaunchedEffect(play) {
         if (play > 0) {
@@ -54,6 +60,12 @@ fun TabIcon(tab: String, play: Int, tint: Color, modifier: Modifier = Modifier.s
             p.animateTo(1f, tween(if (tab == "today") 900 else 800, easing = if (tab == "history") CubicBezierEasing(0.4f, 0f, 0.6f, 1f) else Ease))
         }
     }
+    return p.asState()
+}
+
+/** The same icon with its animation at [p], so that two copies of it can move together. */
+@Composable
+fun TabIcon(tab: String, p: State<Float>, tint: Color, modifier: Modifier = Modifier.size(23.dp)) {
     Canvas(modifier) {
         val k = size.minDimension / 24f
         scale(k, k, pivot = Offset.Zero) {

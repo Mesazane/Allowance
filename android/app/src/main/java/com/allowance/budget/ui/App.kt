@@ -5,6 +5,7 @@ import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.keyframes
 import androidx.compose.animation.core.spring
@@ -97,14 +98,25 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.PointerInputChange
+import androidx.compose.ui.input.pointer.positionChange
+import androidx.compose.ui.input.pointer.util.VelocityTracker
+import androidx.compose.foundation.gestures.awaitVerticalTouchSlopOrCancellation
+import androidx.compose.foundation.gestures.verticalDrag
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.Job
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.State
 import kotlinx.coroutines.launch
 import kotlin.math.abs
+import kotlin.math.min
 import kotlin.math.roundToInt
 import java.time.LocalDate
 import java.util.Locale
@@ -306,8 +318,9 @@ private fun NavBar(vm: AppVM, backdrop: Backdrop?, modifier: Modifier) {
         }
         return
     }
-    // Liquid Glass: a floating capsule with a droplet that slides to the current tab. Held, the droplet
-    // turns into a clear lens lying on the bar, with the tabs under it in the accent colour.
+    // Liquid Glass: a floating capsule with a droplet that slides to the current tab. Held, or on its way to
+    // a tapped tab, the droplet is a clear lens lying on the bar, with the tabs under it in the accent colour.
+    val moves = TABS.associateWith { rememberTabPlay(it, plays[it] ?: 0) } // shared by the bar and the lens
     Box(modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 14.dp, vertical = 12.dp)) {
         val bar = rememberBackdrop() // the bar's glass alone, without the tabs
         val lit = rememberBackdrop() // the tabs in the accent colour, only seen through the lens
@@ -324,7 +337,24 @@ private fun NavBar(vm: AppVM, backdrop: Backdrop?, modifier: Modifier) {
                 var dragging by remember { mutableStateOf(false) }
                 var hover by remember { mutableIntStateOf(idx) }
                 val settle = spring<Float>(dampingRatio = 0.62f, stiffness = 340f)
-                LaunchedEffect(idx, cwPx) { if (!dragging) x.animateTo(idx * cwPx, settle) }
+                val rise = spring<Float>(dampingRatio = 0.5f, stiffness = 500f)
+                val land = spring<Float>(dampingRatio = 0.5f, stiffness = 400f)
+                var lastIdx by remember { mutableIntStateOf(idx) }
+                LaunchedEffect(idx, cwPx) {
+                    if (dragging) return@LaunchedEffect
+                    val to = idx * cwPx
+                    // After a drag the droplet is already there; otherwise it travels as the lens and lands.
+                    val travels = idx != lastIdx && abs(x.value - to) > cwPx / 2
+                    lastIdx = idx
+                    scope.launch { lift.animateTo(if (travels) 1.18f else 1f, if (travels) rise else land) }
+                    var landed = !travels
+                    x.animateTo(to, settle) {
+                        if (!landed && !dragging && abs(value - to) < cwPx * 0.1f) {
+                            landed = true
+                            scope.launch { lift.animateTo(1f, land) }
+                        }
+                    }
+                }
                 LaunchedEffect(idx) { squish.snapTo(1.16f); squish.animateTo(1f, spring(dampingRatio = 0.45f, stiffness = Spring.StiffnessMediumLow)) }
                 fun slotAt(px: Float) = (px / cwPx).toInt().coerceIn(0, TABS.size - 1)
                 // Droplet centred under the finger, with a rubber band past either end.
@@ -353,11 +383,15 @@ private fun NavBar(vm: AppVM, backdrop: Backdrop?, modifier: Modifier) {
                             }
                             up
                         }
-                        if (tapped == true) return@awaitEachGesture
+                        if (tapped == true) {
+                            // A tap on the current tab: the lens lifts and settles where it is.
+                            scope.launch { lift.animateTo(1.18f, rise); lift.animateTo(1f, land) }
+                            return@awaitEachGesture
+                        }
                         dragging = true
                         hover = idx
                         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                        scope.launch { lift.animateTo(1.18f, spring(dampingRatio = 0.5f, stiffness = 500f)) }
+                        scope.launch { lift.animateTo(1.18f, rise) }
                         var lastX = down.position.x
                         while (true) {
                             val c = awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull { it.id == down.id } ?: break
@@ -374,12 +408,15 @@ private fun NavBar(vm: AppVM, backdrop: Backdrop?, modifier: Modifier) {
                         // Let go over the + button and the droplet goes back where it was.
                         val target = slotAt(lastX).let { if (TABS[it] == "add") idx else it }
                         dragging = false
-                        scope.launch { lift.animateTo(1f, spring(dampingRatio = 0.5f, stiffness = 400f)) }
+                        scope.launch { lift.animateTo(1f, land) }
                         scope.launch { x.animateTo(target * cwPx, settle) }
                         if (target != idx) pick(TABS[target])
                     }
                 }
                 val up = ((lift.value - 1f) / 0.18f).coerceIn(0f, 1f) // 0 resting, 1 held
+                val cover = (up * 2.5f).coerceAtMost(1f) // the lens is solid early on, so the tabs don't show double
+                // The tab lights up once the droplet is over it.
+                val near by remember(idx, cwPx) { derivedStateOf { abs(x.value - idx * cwPx) < cwPx / 2 } }
                 GlassBox(
                     backdrop, 34.dp, cs.surfaceContainerHigh.copy(alpha = 0.6f), modifier = Modifier.fillMaxSize().backdropSource(bar),
                     blur = 4.dp, refraction = 20.dp,
@@ -391,7 +428,7 @@ private fun NavBar(vm: AppVM, backdrop: Backdrop?, modifier: Modifier) {
                                 scaleX = squish.value * lift.value
                                 scaleY = (2f - squish.value) * (1f + (lift.value - 1f) * 0.45f)
                             }
-                            .graphicsLayer { alpha = 1f - up } // the lens below takes over while held
+                            .graphicsLayer { alpha = 1f - cover } // the lens below takes over while held
                             .clip(RoundedCornerShape(28.dp))
                             .background(cs.primaryContainer.copy(alpha = 0.72f - 0.22f * up))
                             .border(
@@ -401,11 +438,11 @@ private fun NavBar(vm: AppVM, backdrop: Backdrop?, modifier: Modifier) {
                             ),
                     )
                     // Once the lens covers it, the current tab goes plain: only the lens shows the accent.
-                    NavTabs(vm.tab.takeIf { !dragging || up < 0.5f }, false, plays, { t.s(label[it]!!) }, add, ::pick)
+                    NavTabs(vm.tab.takeIf { near && cover < 0.5f }, false, moves, { t.s(label[it]!!) }, add, ::pick)
                 }
                 if (up > 0.01f) {
                     Box(Modifier.fillMaxSize().clearAndSetSemantics {}.backdropSource(lit, show = false).padding(6.dp)) {
-                        NavTabs(null, true, plays, { t.s(label[it]!!) }, null, null)
+                        NavTabs(null, true, moves, { t.s(label[it]!!) }, null, null)
                     }
                     // The lens: a little wider than a tab and a little taller than the bar, centred on the droplet.
                     // It is taller than the space it's in, and requiredSize centres it there by itself: with size()
@@ -417,7 +454,7 @@ private fun NavBar(vm: AppVM, backdrop: Backdrop?, modifier: Modifier) {
                         Modifier
                             .offset { IntOffset((pad + x.value + cwPx / 2f - lwPx / 2f).roundToInt(), 0) }
                             .requiredSize(lw, 70.dp + 6.dp * up)
-                            .graphicsLayer { alpha = up }
+                            .graphicsLayer { alpha = cover }
                             .magnifier(listOf(backdrop, bar, lit), zoom = 1f + 0.1f * up, dark = LocalDark.current),
                     )
                 }
@@ -430,7 +467,7 @@ private fun NavBar(vm: AppVM, backdrop: Backdrop?, modifier: Modifier) {
  * Without [add] and [pick] it is only a picture.
  */
 @Composable
-private fun NavTabs(current: String?, lit: Boolean, plays: Map<String, Int>, label: (String) -> String, add: (() -> Unit)?, pick: ((String) -> Unit)?) {
+private fun NavTabs(current: String?, lit: Boolean, moves: Map<String, State<Float>>, label: (String) -> String, add: (() -> Unit)?, pick: ((String) -> Unit)?) {
     val cs = MaterialTheme.colorScheme
     val accent = LocalAccentInk.current
     Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
@@ -450,8 +487,7 @@ private fun NavTabs(current: String?, lit: Boolean, plays: Map<String, Int>, lab
                     Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(26.dp)).then(if (pick != null) Modifier.clickable { pick(k) } else Modifier),
                     horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
                 ) {
-                    // The lens's copy never plays the icon's animation: it would start over each time it appears.
-                    TabIcon(k, if (lit) 0 else plays[k] ?: 0, if (on) accent else cs.onSurfaceVariant)
+                    TabIcon(k, moves.getValue(k), if (on) accent else cs.onSurfaceVariant)
                     Text(
                         label(k), fontSize = 11.5.sp, fontWeight = if (on) FontWeight.Bold else FontWeight.SemiBold,
                         color = if (lit) accent else if (on) cs.onSurface else cs.onSurfaceVariant, maxLines = 1,
@@ -465,6 +501,8 @@ private fun NavTabs(current: String?, lit: Boolean, plays: Map<String, Int>, lab
 // ---------- overlays ----------
 
 private val noRipple = MutableInteractionSource()
+/** The strip with the line on top of a sheet. */
+private val HANDLE = 32.dp
 
 @Composable
 private fun Scrim(visible: Boolean, alpha: Float, onTap: () -> Unit) {
@@ -488,17 +526,55 @@ private fun SheetHost(vm: AppVM, backdrop: Backdrop?) {
             enter = slideInVertically(tween(260)) { it / 3 } + fadeIn(tween(200)),
             exit = slideOutVertically(tween(220)) { it / 4 } + fadeOut(tween(200)),
         ) {
-            GlassBox(
-                backdrop, 28.dp, cs.surfaceContainerLow.copy(alpha = 0.86f), solid = cs.surfaceContainerLow,
-                modifier = Modifier.fillMaxWidth().heightIn(max = maxH).clickable(noRipple, null) {}, blur = 22.dp, refraction = 14.dp,
-            ) {
-                Column(
-                    Modifier.verticalScroll(rememberScrollState()).navigationBarsPadding()
-                        .padding(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 18.dp),
-                    verticalArrangement = Arrangement.spacedBy(14.dp),
+            // How far the sheet is pulled down by its handle. It never goes above where it opens; pulled far
+            // enough or flicked down, it closes like Cancel does, and otherwise it springs back.
+            var pull by remember { mutableFloatStateOf(0f) }
+            var settling by remember { mutableStateOf<Job?>(null) }
+            LaunchedEffect(s) { if (s != null) { settling?.cancel(); pull = 0f } }
+            val scope = rememberCoroutineScope()
+            var height by remember { mutableIntStateOf(0) }
+            fun release(v: Float, far: Float, flick: Float) {
+                val close = v > flick || (pull > far && v > -flick)
+                if (close) vm.sheet = null
+                settling = scope.launch {
+                    if (close) animate(pull, height.toFloat(), animationSpec = tween(220)) { y, _ -> pull = y }
+                    else animate(pull, 0f, animationSpec = spring(stiffness = Spring.StiffnessMediumLow)) { y, _ -> pull = y }
+                }
+            }
+            // Listens on a box that stays put: measured on the moving sheet itself, the finger would seem to
+            // travel only half as far. The whole strip around the line can be pulled, not just the line.
+            val handle = Modifier.pointerInput(Unit) {
+                awaitEachGesture {
+                    val down = awaitFirstDown(requireUnconsumed = false)
+                    if (down.position.y - pull > HANDLE.toPx()) return@awaitEachGesture
+                    settling?.cancel()
+                    val speed = VelocityTracker()
+                    speed.addPosition(down.uptimeMillis, down.position)
+                    fun move(c: PointerInputChange, by: Float) {
+                        speed.addPosition(c.uptimeMillis, c.position)
+                        pull = (pull + by).coerceAtLeast(0f)
+                        c.consume()
+                    }
+                    val start = awaitVerticalTouchSlopOrCancellation(down.id) { c, over -> move(c, over) }
+                    if (start != null) verticalDrag(start.id) { move(it, it.positionChange().y) }
+                    release(if (start == null) 0f else speed.calculateVelocity().y, min(120.dp.toPx(), height * 0.3f), 400.dp.toPx())
+                }
+            }
+            Box(handle) {
+                GlassBox(
+                    backdrop, 28.dp, cs.surfaceContainerLow.copy(alpha = 0.86f), solid = cs.surfaceContainerLow,
+                    modifier = Modifier.offset { IntOffset(0, pull.roundToInt()) }.onSizeChanged { height = it.height }.fillMaxWidth().heightIn(max = maxH).clickable(noRipple, null) {}, blur = 22.dp, refraction = 14.dp,
                 ) {
-                    Box(Modifier.align(Alignment.CenterHorizontally).size(40.dp, 4.dp).clip(CircleShape).background(controlLine()))
-                    last?.let { SheetContent(vm, it) }
+                    Column {
+                        Box(Modifier.fillMaxWidth().height(HANDLE), contentAlignment = Alignment.Center) {
+                            Box(Modifier.size(40.dp, 4.dp).clip(CircleShape).background(controlLine()))
+                        }
+                        Column(
+                            Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).navigationBarsPadding()
+                                .padding(start = 16.dp, end = 16.dp, bottom = 18.dp),
+                            verticalArrangement = Arrangement.spacedBy(14.dp),
+                        ) { last?.let { SheetContent(vm, it) } }
+                    }
                 }
             }
         }
