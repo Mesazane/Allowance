@@ -294,11 +294,6 @@
     <string name="un_again">Changed your mind? This undo shows up in the list too, so you can undo it.</string>
     <string name="cp_undid">Undid: {x}</string>
     <string name="toast_back">Back to before: {x}</string>
-    <string name="ap_colors">Colors</string>
-    <string name="ap_dynamic">Adaptive colors</string>
-    <string name="ap_dynamicS">Follows your device\'s color theme</string>
-    <string name="ap_latteS">The original Allowance palette</string>
-    <string name="ap_glassOld">Full Liquid Glass needs Android 13 or newer. This phone gets a frosted look instead.</string>
     <string name="ob_langT">Choose your language</string>
     <string name="ob_langL">You can change it any time in Setup.</string>
     <string name="ob_lookLApp">Pick how the app looks. You can change this any time in Setup.</string>
@@ -320,6 +315,11 @@
     <string name="col_blue">Bright blue</string>
     <string name="col_violet">Violet</string>
     <string name="col_pink">Hot pink</string>
+    <string name="ap_colors">Colors</string>
+    <string name="ap_dynamic">Adaptive colors</string>
+    <string name="ap_dynamicS">Follows your device\'s color theme</string>
+    <string name="ap_latteS">The original Allowance palette</string>
+    <string name="ap_glassOld">Full Liquid Glass needs Android 13 or newer. This phone gets a frosted look instead.</string>
     <string name="data_introApp">Everything stays in this app on this phone. Nothing is sent anywhere, so keep a backup in your notes now and then.</string>
     <string name="ord_st">{n}st</string>
     <string name="ord_nd">{n}nd</string>

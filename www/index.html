@@ -23,8 +23,9 @@
    safe = green, danger (running low) = orange, debt (below zero) = red.
    Each state has a fill (rings, dots), a soft tint (backgrounds) and an -ink shade dark enough for text. */
 :root{
-  --bg:#F6EFE7; --surface:#FFFBF6; --ink:#4A3B30; --muted:#8A7766; --line:#EBDFD2;
-  --accent:#B08968; --accent-ink:#FFFFFF; --accent-soft:#F1E5D8; --accent-text:#8A6444;
+  --bg:#F6EFE7; --surface:#FFFBF6; --ink:#4A3B30; --muted:#766453; --line:rgba(74,59,48,.16);
+  --ctl:#8F7C6A; --field:rgba(239,229,218,.6);  /* a control's outline and inside */
+  --accent:#B08968; --accent-ink:#FFFFFF; --accent-soft:#F1E5D8; --accent-text:#8A6444; --accent-tint:rgba(176,137,104,.2);
   --safe:#93C5A0; --safe-soft:#E4F2E7; --safe-ink:#4C8A5D;
   --danger:#F3B37C; --danger-soft:#FDEBD9; --danger-ink:#B4692B;
   --debt:#EC9590; --debt-soft:#FBE1DF; --debt-ink:#B54C47;
@@ -35,8 +36,9 @@
 }
 @media (prefers-color-scheme: dark){
   :root:not([data-theme="light"]){
-    --bg:#1D1814; --surface:#28211C; --ink:#F2E7DB; --muted:#B19F8E; --line:#3B3129;
-    --accent:#CBA383; --accent-ink:#2A1F17; --accent-soft:#3A2E25; --accent-text:#DDBB9C;
+    --bg:#1D1814; --surface:#28211C; --ink:#F2E7DB; --muted:#B19F8E; --line:rgba(242,231,219,.18);
+    --ctl:#9A8979; --field:rgba(61,52,45,.6);
+    --accent:#CBA383; --accent-ink:#2A1F17; --accent-soft:#3A2E25; --accent-text:#DDBB9C; --accent-tint:rgba(203,163,131,.24);
     --safe:#94C9A1; --safe-soft:#25332A; --safe-ink:#A9D9B5;
     --danger:#F2B784; --danger-soft:#3D2E20; --danger-ink:#F6C79D;
     --debt:#EE9C97; --debt-soft:#402624; --debt-ink:#F4B1AC;
@@ -45,14 +47,17 @@
   }
 }
 :root[data-theme="dark"]{
-  --bg:#1D1814; --surface:#28211C; --ink:#F2E7DB; --muted:#B19F8E; --line:#3B3129;
-  --accent:#CBA383; --accent-ink:#2A1F17; --accent-soft:#3A2E25; --accent-text:#DDBB9C;
+  --bg:#1D1814; --surface:#28211C; --ink:#F2E7DB; --muted:#B19F8E; --line:rgba(242,231,219,.18);
+  --ctl:#9A8979; --field:rgba(61,52,45,.6);
+  --accent:#CBA383; --accent-ink:#2A1F17; --accent-soft:#3A2E25; --accent-text:#DDBB9C; --accent-tint:rgba(203,163,131,.24);
   --safe:#94C9A1; --safe-soft:#25332A; --safe-ink:#A9D9B5;
   --danger:#F2B784; --danger-soft:#3D2E20; --danger-ink:#F6C79D;
   --debt:#EE9C97; --debt-soft:#402624; --debt-ink:#F4B1AC;
   --shadow:rgba(0,0,0,.35);
   color-scheme: dark;
 }
+/* AMOLED Black: the dark theme on pure black, with what sits on it a step darker too. */
+:root[data-black]{--bg:#000000; --surface:#1C1714; --field:rgba(43,36,32,.6)}
 *{box-sizing:border-box}
 html,body{height:100%;margin:0}
 body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.45;-webkit-font-smoothing:antialiased}
@@ -166,7 +171,7 @@ main{display:flex;flex-direction:column;gap:12px}
 .empty{color:var(--muted);font-size:14px;padding:6px 0}
 
 .btn{border:0;border-radius:12px;padding:12px 16px;font-weight:700;background:var(--accent);color:var(--accent-ink)}
-.btn.ghost{background:transparent;color:var(--accent-text);border:1px solid var(--line)}
+.btn.ghost{background:var(--field);color:var(--accent-text);border:1px solid var(--ctl)}
 .btn.danger{background:var(--debt-ink);color:#fff}
 .btn.block{width:100%}
 .btn.sm{padding:8px 12px;font-size:13.5px;border-radius:10px}
@@ -175,7 +180,8 @@ main{display:flex;flex-direction:column;gap:12px}
 nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--surface);
   border-radius:22px 22px 0 0;box-shadow:0 -6px 24px var(--shadow);
   padding:8px 8px calc(env(safe-area-inset-bottom) + 8px)}
-nav.tabs .in{max-width:480px;margin:0 auto;display:grid;grid-template-columns:repeat(5,1fr);align-items:end;gap:2px}
+nav.tabs .in{max-width:480px;margin:0 auto}
+nav.tabs .tabrow{display:grid;grid-template-columns:repeat(5,1fr);align-items:end;gap:2px}
 nav.tabs button{border:0;background:none;padding:6px 2px;border-radius:12px;font-size:12px;font-weight:600;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:4px}
 nav.tabs button svg{width:24px;height:24px}
 nav.tabs button[aria-current="page"]{color:var(--ink)}
@@ -189,24 +195,27 @@ nav.tabs .add:active .plus{transform:scale(.94)}
 .field{display:flex;flex-direction:column;gap:6px}
 .field label{font-size:13px;font-weight:600}
 .field .hint{font-size:12.5px;color:var(--muted)}
-.inp{width:100%;border:1px solid var(--line);background:var(--bg);border-radius:12px;padding:12px 14px;font-size:16px}
+.inp{width:100%;border:1px solid var(--ctl);background:var(--field);border-radius:12px;padding:12px 14px;font-size:16px}
 .inp.big{font-family:var(--display);font-size:28px;font-weight:600;padding:10px 14px}
 .form{display:flex;flex-direction:column;gap:14px}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .chips{display:flex;gap:6px;flex-wrap:wrap}
-.chip{border:1px solid var(--line);background:var(--surface);border-radius:99px;padding:6px 12px;font-size:13.5px;font-weight:600}
+.chip{border:1px solid var(--ctl);background:var(--field);border-radius:99px;padding:6px 12px;font-size:13.5px;font-weight:600}
 .chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 
 .sheet-bg{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:20;display:none;align-items:flex-end;justify-content:center;
   padding-bottom:var(--kb, 0px);transition:padding-bottom .2s ease-out}
 .sheet-bg.open{display:flex}
-.sheet{background:var(--surface);width:100%;max-width:480px;border-radius:20px 20px 0 0;padding:18px 16px calc(env(safe-area-inset-bottom) + 18px);max-height:92%;overflow:auto}
+.sheet{background:var(--surface);width:100%;max-width:480px;border-radius:20px 20px 0 0;max-height:92%;overflow:hidden;display:flex;flex-direction:column}
+.sheet-in{padding:0 16px calc(env(safe-area-inset-bottom) + 18px);overflow:auto;min-height:0}
 .sheet h3{font-family:var(--display);font-size:20px;margin:0 0 14px}
-.grip{width:40px;height:4px;border-radius:9px;background:var(--line);margin:0 auto 12px}
+/* The line on top of a sheet. The whole strip around it can be pulled down. */
+.grip{flex:none;height:32px;display:flex;align-items:center;justify-content:center;cursor:grab;touch-action:none;-webkit-user-select:none;user-select:none}
+.grip::before{content:"";width:40px;height:4px;border-radius:9px;background:var(--ctl)}
 
 .monthnav{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .monthnav b{font-family:var(--display);font-size:18px}
-.monthnav button{width:40px;height:40px;border-radius:12px;border:1px solid var(--line);background:var(--surface);font-size:18px}
+.monthnav button{width:40px;height:40px;border-radius:12px;border:1px solid var(--ctl);background:var(--field);font-size:18px}
 .monthnav button:disabled{opacity:.35}
 
 .days{display:flex;flex-direction:column}
@@ -266,7 +275,7 @@ textarea.inp{font-family:ui-monospace,Menlo,monospace;font-size:12px;min-height:
 .np-empty{padding:22px 10px;color:var(--muted);font-size:14px;text-align:center}
 
 /* Spread-out switch in the recurring sheet */
-.switch{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--bg);cursor:pointer}
+.switch{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border:1px solid var(--ctl);border-radius:12px;background:var(--field);cursor:pointer}
 .switch[hidden]{display:none}
 .switch input{width:20px;height:20px;accent-color:var(--accent);margin:1px 0 0;flex:none}
 .switch b{font-size:14px}
@@ -276,7 +285,7 @@ textarea.inp{font-family:ui-monospace,Menlo,monospace;font-size:12px;min-height:
 /* While the keyboard is up: hide the tab bar and leave room to scroll inputs above the keyboard. */
 html.kb-open nav.tabs{transform:translateY(120%);transition:transform .15s}
 html.kb-open .app{padding-bottom:calc(var(--kb, 0px) + 24px)}
-html.kb-open .sheet{padding-bottom:18px}
+html.kb-open .sheet-in{padding-bottom:18px}
 .onboard.open{display:block}
 .ob{max-width:480px;margin:0 auto;min-height:100%;display:flex;flex-direction:column;gap:20px;
   padding:calc(env(safe-area-inset-top) + 16px) 20px calc(env(safe-area-inset-bottom) + 20px)}
@@ -294,10 +303,14 @@ html.kb-open .sheet{padding-bottom:18px}
 .ob-points li{display:flex;gap:10px;align-items:center}
 .ob-points li::before{content:"";width:8px;height:8px;border-radius:99px;background:var(--safe);flex:none}
 .choice{display:flex;flex-direction:column;gap:10px}
-.opt{text-align:left;border:1.5px solid var(--line);background:var(--surface);border-radius:14px;padding:14px 16px;display:flex;flex-direction:column;gap:2px}
+.opt{position:relative;text-align:left;border:1px solid var(--ctl);background:var(--field);border-radius:14px;padding:14px 54px 14px 16px;display:flex;flex-direction:column;gap:2px}
 .opt b{font-size:15px}
 .opt span{font-size:13px;color:var(--muted)}
-.opt[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft)}
+/* A circle at the end: empty, or filled with a check when picked. */
+.opt::before{content:"";position:absolute;right:16px;top:50%;width:22px;height:22px;margin-top:-11px;border-radius:99px;border:2px solid var(--ctl)}
+.opt[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);background:var(--accent-tint)}
+.opt[aria-pressed="true"]::before{background:var(--accent);border-color:var(--accent)}
+.opt[aria-pressed="true"]::after{content:"";position:absolute;right:24px;top:50%;width:6px;height:11px;margin-top:-7px;border:solid var(--accent-ink);border-width:0 2.5px 2.5px 0;transform:rotate(45deg)}
 .calc{font-size:14px;color:var(--accent-text);font-weight:600;min-height:1.4em}
 .err{color:var(--debt-ink) !important}
 
@@ -312,9 +325,9 @@ html.kb-open .sheet{padding-bottom:18px}
 
 
 /* Spending / Money in switch */
-.seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:4px;margin-bottom:14px}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--field);border:1px solid var(--ctl);border-radius:12px;padding:4px;margin-bottom:14px}
 .seg button{border:0;background:none;border-radius:9px;padding:9px;font-weight:700;color:var(--muted)}
-.seg button[aria-pressed="true"]{background:var(--surface);color:var(--ink);box-shadow:0 1px 4px var(--shadow)}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
 
 /* Month ring inside the day ring */
 .gauge .track.m{stroke:var(--line)}
@@ -329,7 +342,7 @@ html.kb-open .sheet{padding-bottom:18px}
 /* Appearance: app style list, colour swatches, language row */
 .ap{display:flex;flex-direction:column;gap:16px}
 .ap-sec{display:flex;flex-direction:column;gap:8px}
-.optlist{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:18px;overflow:hidden;background:var(--bg)}
+.optlist{display:flex;flex-direction:column;border:1px solid var(--ctl);border-radius:18px;overflow:hidden;background:var(--field)}
 .orow{display:flex;align-items:center;gap:10px;border:0;background:none;padding:15px 16px;text-align:left;font-size:16px;font-weight:600;color:var(--ink)}
 .orow + .orow{border-top:1px solid var(--line)}
 .orow .ck{margin-left:auto;width:26px;height:26px;flex:none;border-radius:99px;display:flex;align-items:center;justify-content:center;background:var(--accent);color:var(--accent-ink);transform:scale(.4);opacity:0;transition:transform .25s cubic-bezier(.34,1.56,.64,1), opacity .2s}
@@ -338,14 +351,23 @@ html.kb-open .sheet{padding-bottom:18px}
 .orow small{display:block;font-size:12.5px;font-weight:500;color:var(--muted)}
 .orow[aria-pressed="true"] .ck{opacity:1;transform:none}
 .swatches{display:flex;gap:12px;flex-wrap:wrap;padding:2px}
-.sw{width:38px;height:38px;border-radius:99px;border:0;padding:0;background:var(--c);position:relative;display:flex;align-items:center;justify-content:center;color:#fff;box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)}
+.sw{width:38px;height:38px;border-radius:99px;border:0;padding:0;background:var(--c);position:relative;display:flex;align-items:center;justify-content:center;color:var(--on, #fff);box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)}
 .sw svg{width:16px;height:16px;opacity:0;transition:opacity .2s}
-.sw[aria-pressed="true"]{box-shadow:0 0 0 2px var(--surface), 0 0 0 4px var(--c)}
+.sw[aria-pressed="true"]{box-shadow:0 0 0 2px var(--surface), 0 0 0 4px var(--ink)}
 .sw[aria-pressed="true"] svg{opacity:1}
-.sw.custom{background:conic-gradient(#ef9a9a,#ffe082,#a5d6a7,#80deea,#9fa8da,#f48fb1,#ef9a9a)}
+.sw.custom{background:conic-gradient(#f00,#ff0,#0f0,#0ff,#00f,#f0f,#f00)}
 .sw.custom[aria-pressed="true"]{background:var(--c)}
-.sw.custom input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer;border:0;padding:0}
-.lrow{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;border:1px solid var(--line);background:var(--bg);border-radius:18px;padding:13px 16px;text-align:left}
+/* Custom colour: a rainbow bar for the hue, and a box for how strong (across) and how bright (up) it is. */
+.pick{display:flex;flex-direction:column;gap:12px}
+.pick input{-webkit-appearance:none;appearance:none;width:100%;height:32px;margin:0;border-radius:99px;cursor:pointer;touch-action:pan-y;
+  background:linear-gradient(90deg,#f00,#ff0,#0f0,#0ff,#00f,#f0f,#f00)}
+.pick input::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;border-radius:99px;border:3px solid #fff;background:var(--hue);box-shadow:0 1px 4px rgba(0,0,0,.4)}
+.pick input::-moz-range-thumb{box-sizing:border-box;width:28px;height:28px;border-radius:99px;border:3px solid #fff;background:var(--hue);box-shadow:0 1px 4px rgba(0,0,0,.4)}
+.shade{position:relative;height:160px;border-radius:16px;border:1px solid var(--ctl);overflow:hidden;cursor:crosshair;touch-action:none;-webkit-user-select:none;user-select:none;
+  background:linear-gradient(0deg,#000,transparent),linear-gradient(90deg,#fff,var(--hue))}
+.shade i{position:absolute;width:28px;height:28px;margin:-14px;border-radius:99px;border:3px solid #fff;background:var(--c);box-shadow:0 1px 4px rgba(0,0,0,.4);pointer-events:none;
+  left:clamp(14px, var(--x), calc(100% - 14px));top:clamp(14px, var(--y), calc(100% - 14px))}
+.lrow{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;border:1px solid var(--ctl);background:var(--field);border-radius:18px;padding:13px 16px;text-align:left}
 .lrow b{display:block;font-size:15px}
 .lrow .muted{font-size:13.5px}
 .lrow .chev{color:var(--muted);font-size:20px}
@@ -361,7 +383,7 @@ html.kb-open .sheet{padding-bottom:18px}
 .dlg-item svg{width:24px;height:24px;opacity:0;justify-self:center}
 .dlg-item[aria-pressed="true"] svg{opacity:1}
 .dlg-item small{display:block;color:var(--muted);font-size:12.5px}
-.dlg .cancel{display:block;width:100%;margin-top:14px;border:0;border-radius:99px;padding:15px;background:var(--bg);font-weight:600;font-size:16px;color:var(--ink)}
+.dlg .cancel{display:block;width:100%;margin-top:14px;border-radius:99px;padding:15px;border:1px solid var(--ctl);background:var(--field);font-weight:600;font-size:16px;color:var(--ink)}
 @media (prefers-reduced-motion: no-preference){
   .dlg-bg.open{animation:fade .2s ease-out}
   .dlg-bg.open .dlg{animation:dlgin .32s cubic-bezier(.34,1.4,.64,1)}
@@ -374,44 +396,51 @@ html.kb-open .sheet{padding-bottom:18px}
    displacement map that JavaScript builds for each element's size and corner radius (see LG below). */
 .lg-defs{position:absolute;width:0;height:0;overflow:hidden;pointer-events:none}
 .bgfx{display:none}
-nav.tabs .ind{display:none}
+nav.tabs :is(.ind, .lens){display:none}
 html[data-style="glass"]{
-  --gl-tint:color-mix(in srgb, var(--surface) 50%, transparent);
-  --gl-strong:color-mix(in srgb, var(--surface) 68%, transparent);
+  --gl-tint:color-mix(in srgb, var(--surface) 60%, transparent);
+  --gl-strong:color-mix(in srgb, var(--surface) 87%, transparent);
+  --fx:.8; --gl-card:rgba(255,255,255,.68); --gl-field:rgba(255,255,255,.6);
   --gl-hi:rgba(255,255,255,.75); --gl-lo:rgba(255,255,255,.22); --gl-border:rgba(255,255,255,.38);
 }
 @media (prefers-color-scheme: dark){
   html[data-style="glass"]:not([data-theme="light"]){
-    --gl-tint:color-mix(in srgb, var(--surface) 46%, transparent);
-    --gl-strong:color-mix(in srgb, var(--surface) 66%, transparent);
-    --gl-hi:rgba(255,255,255,.28); --gl-lo:rgba(255,255,255,.07); --gl-border:rgba(255,255,255,.10);
+    --gl-tint:color-mix(in srgb, var(--surface) 60%, transparent);
+    --gl-strong:color-mix(in srgb, var(--surface) 87%, transparent);
+    --gl-card:color-mix(in srgb, var(--surface) 72%, transparent);
+    --gl-field:color-mix(in srgb, var(--ink) 12%, transparent);
+    --gl-hi:rgba(255,255,255,.28); --fx:.45; --gl-lo:rgba(255,255,255,.07); --gl-border:rgba(255,255,255,.10);
   }
 }
 html[data-style="glass"][data-theme="dark"]{
-  --gl-tint:color-mix(in srgb, var(--surface) 46%, transparent);
-  --gl-strong:color-mix(in srgb, var(--surface) 66%, transparent);
-  --gl-hi:rgba(255,255,255,.28); --gl-lo:rgba(255,255,255,.07); --gl-border:rgba(255,255,255,.10);
+  --gl-tint:color-mix(in srgb, var(--surface) 60%, transparent);
+  --gl-strong:color-mix(in srgb, var(--surface) 87%, transparent);
+  --gl-card:color-mix(in srgb, var(--surface) 72%, transparent);
+  --gl-field:color-mix(in srgb, var(--ink) 12%, transparent);
+  --gl-hi:rgba(255,255,255,.28); --fx:.45; --gl-lo:rgba(255,255,255,.07); --gl-border:rgba(255,255,255,.10);
 }
+html[data-style="glass"][data-black]{--fx:0}
 html[data-style="glass"] body{background:var(--bg)}
-html[data-style="glass"] .bgfx{display:block;position:fixed;inset:-12%;z-index:-1;pointer-events:none;background:
+html[data-style="glass"] .bgfx{display:block;position:fixed;inset:-12%;z-index:-1;pointer-events:none;opacity:var(--fx);background:
   radial-gradient(36% 26% at 14% 10%, color-mix(in srgb, var(--accent) 62%, transparent), transparent 72%),
   radial-gradient(40% 28% at 92% 28%, color-mix(in srgb, var(--safe) 55%, transparent), transparent 72%),
   radial-gradient(44% 30% at 18% 62%, color-mix(in srgb, var(--danger) 40%, transparent), transparent 72%),
   radial-gradient(42% 30% at 86% 88%, color-mix(in srgb, var(--accent) 50%, transparent), transparent 72%)}
-html[data-style="glass"] :is(.card, .bell, .note-panel, .sheet, .dlg, .toast, nav.tabs .in, .monthnav button, .seg, .ob .opt, .optlist, .lrow){
+html[data-style="glass"] :is(.card, .bell, .note-panel, .sheet, .dlg, .toast, nav.tabs .in){
   background:var(--gl-tint);
   -webkit-backdrop-filter:blur(20px) saturate(1.8); backdrop-filter:blur(20px) saturate(1.8);
   border:1px solid var(--gl-border);
   box-shadow:inset 1.5px 1.5px 0 -.5px var(--gl-hi), inset -1px -1px 0 -.5px var(--gl-lo), 0 10px 30px -6px var(--shadow);
 }
+html[data-style="glass"] .card{background:var(--gl-card);border-color:var(--line)}
 html[data-style="glass"] :is(.sheet, .dlg, .note-panel){background:var(--gl-strong)}
 html[data-style="glass"] .toast{background:var(--gl-strong);color:var(--ink)}
 html[data-style="glass"] .toast button{color:var(--accent-text)}
-html[data-style="glass"] :is(.inp, .chip, .btn.ghost, .orow, .dlg .cancel){background:color-mix(in srgb, var(--surface) 38%, transparent);border-color:var(--gl-border)}
-html[data-style="glass"] .optlist .orow{background:none}
-html[data-style="glass"] .chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent)}
+/* Controls keep a solid outline, so they stand out from the glass they lie on. */
+html[data-style="glass"] :is(.inp, .chip, .btn.ghost, .dlg .cancel, .monthnav button, .seg, .opt, .optlist, .lrow, .switch){background:var(--gl-field)}
+html[data-style="glass"] .chip[aria-pressed="true"]{background:var(--accent)}
+html[data-style="glass"] .opt[aria-pressed="true"]{background:var(--accent-tint)}
 html[data-style="glass"] .btn:not(.ghost){box-shadow:inset 1px 1px 0 -.5px rgba(255,255,255,.55), 0 6px 16px -6px var(--shadow)}
-html[data-style="glass"] .seg button[aria-pressed="true"]{background:var(--gl-strong);box-shadow:inset 1px 1px 0 -.5px var(--gl-hi), 0 2px 8px var(--shadow)}
 html[data-style="glass"] .onboard{background:transparent}
 html[data-style="glass"] .onboard.open{-webkit-backdrop-filter:blur(36px) saturate(1.4);backdrop-filter:blur(40px) saturate(1.4);background:color-mix(in srgb, var(--bg) 86%, transparent)}
 html[data-style="glass"] .sheet-bg, html[data-style="glass"] .dlg-bg{background:rgba(0,0,0,.22)}
@@ -419,7 +448,8 @@ html[data-style="glass"] .sheet-bg, html[data-style="glass"] .dlg-bg{background:
 /* The tab bar becomes a floating capsule with a glass droplet behind the current tab. */
 html[data-style="glass"] nav.tabs{background:none;box-shadow:none;border-radius:0;pointer-events:none;
   padding:0 14px calc(env(safe-area-inset-bottom) + 12px)}
-html[data-style="glass"] nav.tabs .in{pointer-events:auto;position:relative;border-radius:34px;padding:6px;align-items:center}
+html[data-style="glass"] nav.tabs .in{pointer-events:auto;position:relative;border-radius:34px;padding:6px}
+html[data-style="glass"] nav.tabs .tabrow{align-items:center}
 html[data-style="glass"] nav.tabs button{position:relative;z-index:1;padding:7px 2px 6px}
 html[data-style="glass"] nav.tabs .add{padding:0}
 html[data-style="glass"] nav.tabs .add .lbl{display:none}
@@ -429,9 +459,8 @@ html[data-style="glass"] nav.tabs .add .plus{margin:0;width:54px;height:54px;bor
 html[data-style="glass"] nav.tabs .ind{display:block;position:absolute;z-index:0;top:6px;bottom:6px;left:0;width:0;border-radius:28px;
   background:color-mix(in srgb, var(--accent-soft) 75%, transparent);
   box-shadow:inset 1.5px 1.5px 0 -.5px var(--gl-hi), inset -1px -1px 0 -.5px var(--gl-lo), 0 4px 14px -4px var(--shadow);
-  transition:transform .55s cubic-bezier(.34,1.45,.5,1), width .35s cubic-bezier(.34,1.45,.5,1), opacity .2s}
-html[data-style="glass"] nav.tabs .ind.squish{animation:squish .5s cubic-bezier(.34,1.45,.5,1)}
-@keyframes squish{30%{border-radius:22px 34px 34px 22px / 26px 30px 30px 26px;scale:1.12 .9}}
+  transition:opacity .12s}
+html[data-style="glass"] nav.tabs .in.lensed .ind{opacity:0}
 /* Tab icons play a little animation when their tab is picked. */
 nav.tabs svg *{transform-box:view-box}
 nav.tabs .fl{opacity:0}
@@ -465,19 +494,31 @@ nav.tabs .bl{transform-origin:4px 17px} nav.tabs .br{transform-origin:20px 17px}
   @keyframes tab-bl{40%,60%{transform:scaleX(2.5)}}
   @keyframes tab-br{40%,60%{transform:scaleX(.25)}}
 }
-/* Hold the current tab and slide: the droplet lifts, follows the finger, and the tab under it lights up. */
+/* On its way to a tapped tab, or held, the droplet is a clear lens lying on the bar, a little wider than a
+   tab and a little taller than the bar. It shows a copy of the tabs in the accent colour, slightly bigger; the
+   bar's own tabs go plain and are cut out where the lens is. */
 html[data-style="glass"] nav.tabs .in{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
-html[data-style="glass"] nav.tabs .ind.held{scale:1.18 1.08;background:color-mix(in srgb, var(--accent-soft) 55%, transparent);
-  box-shadow:inset 2px 2px 0 -.5px var(--gl-hi), inset -1.5px -1.5px 0 -.5px var(--gl-lo), 0 10px 24px -6px var(--shadow)}
-html[data-style="glass"] nav.tabs .in.dragging button[aria-current="page"]{color:var(--muted)}
-html[data-style="glass"] nav.tabs .in.dragging button[aria-current="page"] svg{color:inherit;transform:none}
-html[data-style="glass"] nav.tabs .in.dragging button.hover{color:var(--ink)}
-html[data-style="glass"] nav.tabs .in.dragging button.hover svg{color:var(--accent-text);transform:translateY(-2px) scale(1.1)}
+html[data-style="glass"] nav.tabs .in.lensed > .tabrow{
+  -webkit-mask:var(--hole) var(--hx) 50% / var(--hw) calc(100% + 18px) no-repeat, linear-gradient(#000,#000);
+  mask:var(--hole) var(--hx) 50% / var(--hw) calc(100% + 18px) no-repeat, linear-gradient(#000,#000);
+  -webkit-mask-composite:xor;mask-composite:exclude}
+html[data-style="glass"] nav.tabs .in.lensed > .tabrow button[aria-current="page"]{color:var(--muted)}
+html[data-style="glass"] nav.tabs .in.lensed > .tabrow button[aria-current="page"] svg{color:inherit;transform:none}
+html[data-style="glass"] nav.tabs .lens{display:block;position:absolute;z-index:2;top:-4px;bottom:-4px;left:0;border-radius:99px;pointer-events:none;
+  opacity:0;scale:.86;transition:opacity .12s, scale .3s cubic-bezier(.34,1.56,.64,1);
+  background:linear-gradient(160deg, rgba(255,255,255,.16), rgba(255,255,255,.03) 45%, rgba(255,255,255,.12));
+  box-shadow:inset 1.5px 1.5px 1px -.5px var(--gl-hi), inset -1.5px -1.5px 1px -.5px var(--gl-hi), inset 0 0 0 1px var(--line), 0 8px 22px -6px var(--shadow)}
+html[data-style="glass"] nav.tabs .in.lensed .lens{opacity:1;scale:1}
+nav.tabs .lens .see{position:absolute;inset:0;border-radius:inherit;overflow:hidden}
+nav.tabs .lens .tabrow{position:absolute;left:0;top:50%;transform-origin:0 50%}
+nav.tabs .lens button, nav.tabs .lens button svg{color:var(--accent-text) !important;font-weight:700}
+nav.tabs .lens button svg{transform:none !important}
+nav.tabs .lens .add .plus svg{color:var(--accent-ink) !important}
 html[data-style="glass"] .toast{bottom:calc(env(safe-area-inset-bottom) + 104px)}
 html[data-style="glass"] .sheet{border-radius:28px 28px 0 0}
 html[data-style="glass"] .card{border-radius:22px}
 @media (prefers-reduced-transparency: reduce){
-  html[data-style="glass"] :is(.card, .bell, .note-panel, .sheet, .dlg, .toast, nav.tabs .in, .monthnav button, .seg){background:var(--surface);-webkit-backdrop-filter:none;backdrop-filter:none}
+  html[data-style="glass"] :is(.card, .bell, .note-panel, .sheet, .dlg, .toast, nav.tabs .in){background:var(--surface);-webkit-backdrop-filter:none;backdrop-filter:none}
 }
 </style>
 </head>
@@ -501,11 +542,14 @@ html[data-style="glass"] .card{border-radius:22px}
 <nav class="tabs" data-t-aria="nav.aria">
   <div class="in" id="tabsIn">
     <span class="ind" id="tabInd" aria-hidden="true"></span>
+    <div class="tabrow" id="tabRow">
     <button type="button" data-tab="today"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="8"/><path class="mn" d="M12 12V8"/><path class="hr" d="M12 12l3 2"/></svg><span class="lbl" data-t="nav.today"></span></button>
     <button type="button" data-tab="recurring"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><g class="spin"><path d="M4 12a8 8 0 0 1 14-5.3L20 9M20 4v5h-5M20 12a8 8 0 0 1-14 5.3L4 15M4 20v-5h5"/></g></svg><span class="lbl" data-t="nav.recurring"></span></button>
     <button type="button" class="add" id="addBtn" data-t-aria="add.aria"><span class="plus"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span><span class="lbl" data-t="nav.add"></span></button>
     <button type="button" data-tab="history"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><g class="ol"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></g><g class="fl"><mask id="histCut"><rect width="24" height="24" fill="#fff"/><path d="M3 10h18" stroke="#000" stroke-width="2"/></mask><rect x="3" y="4" width="18" height="17" rx="3" fill="currentColor" stroke="none" mask="url(#histCut)"/><path d="M9 2v3M15 2v3" stroke-linecap="round"/></g></svg><span class="lbl" data-t="nav.history"></span></button>
     <button type="button" data-tab="setup"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path class="tl" d="M4 7h10"/><path class="tr" d="M18 7h2"/><path class="bl" d="M4 17h4"/><path class="br" d="M12 17h8"/><circle class="k1" cx="16" cy="7" r="2"/><circle class="k2" cx="10" cy="17" r="2"/></svg><span class="lbl" data-t="nav.setup"></span></button>
+    </div>
+    <div class="lens" id="tabLens" aria-hidden="true" inert></div>
   </div>
 </nav>
 
@@ -681,6 +725,7 @@ const ord = n => LC().ord(n);
 const monthOnly = ym => LC().months[+ym.slice(5, 7) - 1];
 const monthName = ym => monthOnly(ym) + ' ' + ym.slice(0, 4);
 const shortMonth = ym => monthOnly(ym).slice(0, 3) + ' ' + ym.slice(0, 4);
+const fullDate = date => +date.slice(8, 10) + ' ' + monthName(date.slice(0, 7));
 const firstOf = ym => t('date.first', { m: monthOnly(ym) });
 const everyLabel = n => n === 1 ? t('every.1') : n === 12 ? t('every.12') : n % 12 === 0 ? t('every.years', { n: n / 12 }) : t('every.months', { n });
 
@@ -727,7 +772,7 @@ function loadPrefs(){
   let p = {};
   try { p = JSON.parse(localStorage.getItem(PKEY) || '{}') || {}; } catch (e){}
   return { style: p.style === 'material' || p.style === 'glass' ? p.style : (glassCapable() ? 'glass' : 'material'), color: p.color || 'latte', lang: p.lang || 'system',
-    theme: p.theme === 'light' || p.theme === 'dark' ? p.theme : 'system' };
+    theme: ['light', 'dark', 'black'].includes(p.theme) ? p.theme : 'system' };
 }
 function savePrefs(){ try { localStorage.setItem(PKEY, JSON.stringify(prefs)); } catch (e){} }
 let prefs = loadPrefs();
@@ -735,38 +780,89 @@ let prefs = loadPrefs();
 // Colour themes. Latte is the original palette (the hex values in the CSS); the others keep Latte's
 // saturation and lightness and only turn the hue, so every theme reads the same way.
 const COLORS = [['latte', 27], ['sage', 140], ['ocean', 205], ['lavender', 262], ['rose', 345], ['matcha', 78]];
-const hsl = (h, s, l) => `hsl(${Math.round(h)} ${s}% ${l}%)`;
-function paletteVars(h, dark){
-  return dark
-    ? { bg: hsl(h, 18, 10), surface: hsl(h, 18, 13), ink: hsl(h, 48, 90), muted: hsl(h, 20, 63), line: hsl(h, 18, 20),
-        accent: hsl(h, 41, 65), 'accent-ink': hsl(h, 29, 13), 'accent-soft': hsl(h, 22, 19), 'accent-text': hsl(h, 50, 74) }
-    : { bg: hsl(h, 47, 94), surface: hsl(h, 100, 98), ink: hsl(h, 21, 24), muted: hsl(h, 15, 47), line: hsl(h, 39, 87),
-        accent: hsl(h, 31, 55), 'accent-ink': '#FFFFFF', 'accent-soft': hsl(h, 48, 90), 'accent-text': hsl(h, 34, 40) };
+// The bright colour themes: the buttons are exactly this colour.
+const VIVID = [['red', '#FF1A1A'], ['orange', '#FF7A00'], ['yellow', '#FFE600'], ['lime', '#39FF14'],
+  ['cyan', '#00E5FF'], ['blue', '#1F6BFF'], ['violet', '#9B30FF'], ['pink', '#FF1E8E']];
+
+// Colours below are [r, g, b], 0-255.
+const BLACK = [0, 0, 0], WHITE = [255, 255, 255];
+const css = (c, a) => a == null ? `rgb(${c.map(Math.round).join(',')})` : `rgba(${c.map(Math.round).join(',')},${a})`;
+const mix = (a, b, k) => a.map((x, i) => x + (b[i] - x) * k);
+const hexRgb = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
+function hsvRgb(h, s, v){  // h 0-360, s and v 0-1
+  const f = n => { const k = (n + h / 60) % 6; return 255 * (v - v * s * Math.max(0, Math.min(k, 4 - k, 1))); };
+  return [f(5), f(3), f(1)];
 }
-function hexHue(hex){
-  const m = /^#?([0-9a-f]{6})$/i.exec(hex || ''); if (!m) return 27;
-  const n = parseInt(m[1], 16), r = (n >> 16) / 255, g = (n >> 8 & 255) / 255, b = (n & 255) / 255;
-  const max = Math.max(r, g, b), min = Math.min(r, g, b), d = max - min;
-  if (!d) return 27;
-  const h = max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
-  return (h * 60 + 360) % 360;
+function hslRgb(h, s, l){  // h 0-360, s and l 0-100
+  s /= 100; l /= 100;
+  const v = l + s * Math.min(l, 1 - l);
+  return hsvRgb(((h % 360) + 360) % 360, v ? 2 * (1 - l / v) : 0, v);
 }
-const colorHue = c => { const p = COLORS.find(x => x[0] === c); return p ? p[1] : hexHue(c); };
+function rgbHsv([r, g, b]){
+  const hi = Math.max(r, g, b), d = hi - Math.min(r, g, b);
+  const h = !d ? 0 : hi === r ? ((g - b) / d + 6) % 6 : hi === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  return { h: h * 60, s: hi ? d / hi : 0, v: hi / 255 };
+}
+const lum = c => { const [r, g, b] = c.map(x => (x /= 255) <= .04045 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4); return .2126 * r + .7152 * g + .0722 * b; };
+// WCAG contrast between two solid colours, 1 to 21.
+function contrast(a, b){ const x = lum(a) + .05, y = lum(b) + .05; return Math.max(x, y) / Math.min(x, y); }
+// `c`, moved towards white or black only as far as it takes to reach a contrast of `least` on `on`.
+function readable(c, on, least){
+  const to = lum(on) < .18 ? WHITE : BLACK;
+  for (let i = 0; i <= 40; i++){ const m = mix(c, to, i / 40); if (contrast(m, on) >= least) return m; }
+  return to;
+}
+// Black or white, whichever reads better as text on `c` (white wins when both are fine).
+const textOn = c => contrast(WHITE, c) >= 3.5 ? WHITE : [20, 20, 20];
+
+// A custom colour is saved as "hsv:<0-360>,<0-100>,<0-100>", so grey or black doesn't lose its hue.
+// Older versions saved the "#rrggbb" of the browser's own colour picker.
+function parseCustom(c){
+  const m = /^hsv:(\d+),(\d+),(\d+)$/.exec(c);
+  if (m) return { h: Math.min(360, +m[1]), s: Math.min(100, +m[2]) / 100, v: Math.min(100, +m[3]) / 100 };
+  return /^#[0-9a-f]{6}$/i.test(c) ? rgbHsv(hexRgb(c)) : null;
+}
+const customKey = p => 'hsv:' + [p.h, p.s * 100, p.v * 100].map(Math.round).join(',');
+// The exact colour behind a bright theme or a custom colour; null for the soft themes.
+function seedRgb(c){
+  const v = VIVID.find(x => x[0] === c); if (v) return hexRgb(v[1]);
+  const p = parseCustom(c); return p && hsvRgb(p.h, p.s, p.v);
+}
+// The CSS colours of a theme. Keep in step with hueScheme and seedScheme in the Android app's Theme.kt.
+function paletteVars(color, dark, black){
+  const seed = seedRgb(color), hsv = seed && rgbHsv(seed);
+  const h = seed ? hsv.h : (COLORS.find(x => x[0] === color) || COLORS[0])[1];
+  // A greyish pick gets greyish surfaces, a colourful one the same tint as the other themes.
+  const k = seed ? Math.min(1, hsv.s * hsv.v / .4) : 1;
+  const c = (s, l) => hslRgb(h, s * k, l);
+  const p = dark
+    ? { bg: c(18, 10), surface: c(18, 13), high: c(16, 18), field: c(14, 22), ink: c(48, 90), muted: c(20, 63), ctl: c(12, 54), accent: c(41, 65), on: c(29, 13), soft: c(22, 19) }
+    : { bg: c(47, 94), surface: c(100, 98), high: c(40, 92), field: c(35, 89), ink: c(21, 24), muted: c(18, 40), ctl: c(15, 49), accent: c(31, 55), on: WHITE, soft: c(48, 90) };
+  if (seed){  // only adjusted where it would vanish into the background
+    p.accent = readable(seed, p.bg, 1.3); p.on = textOn(p.accent); p.soft = mix(p.bg, p.accent, dark ? .26 : .18);
+  }
+  if (black){ p.bg = BLACK; for (const x of ['surface', 'high', 'field']) p[x] = mix(p[x], BLACK, .3); }
+  const text = readable(readable(p.accent, p.high, 4.5), p.soft, 4.5);
+  return { bg: css(p.bg), surface: css(p.surface), field: css(p.field, .6), ink: css(p.ink), muted: css(p.muted),
+    line: css(p.ink, dark ? .18 : .16), ctl: css(p.ctl), accent: css(p.accent), 'accent-ink': css(p.on),
+    'accent-soft': css(p.soft), 'accent-text': css(text), 'accent-tint': css(p.accent, dark ? .24 : .2) };
+}
 function applyPalette(){
   let st = document.getElementById('palette');
   if (!st){ st = document.createElement('style'); st.id = 'palette'; document.head.appendChild(st); }
   const metas = document.querySelectorAll('meta[name="theme-color"]');
+  const black = prefs.theme === 'black', forceDark = black || prefs.theme === 'dark';
   // The phone's status bar colour: both entries the same when light or dark is forced.
   const bars = (light, dark) => {
-    metas[0].content = prefs.theme === 'dark' ? dark : light;
+    metas[0].content = forceDark ? dark : light;
     metas[1].content = prefs.theme === 'light' ? light : dark;
   };
   if (prefs.color === 'latte'){
     st.textContent = '';
-    bars('#F6EFE7', '#1D1814');
+    bars('#F6EFE7', black ? '#000000' : '#1D1814');
     return;
   }
-  const h = colorHue(prefs.color), L = paletteVars(h, false), D = paletteVars(h, true);
+  const L = paletteVars(prefs.color, false), D = paletteVars(prefs.color, true, black);
   const block = o => Object.entries(o).map(([k, v]) => '--' + k + ':' + v).join(';');
   // :root:root:root outranks the built-in rules; dark applies with the phone in dark mode (unless light is
   // forced) or when dark is forced.
@@ -782,37 +878,78 @@ function applyStaticText(){
 }
 function applyAppearance(){
   root.dataset.style = prefs.style;
-  // Light, dark, or (no attribute) whatever the phone uses. The CSS reads data-theme.
-  if (prefs.theme === 'system') delete root.dataset.theme; else root.dataset.theme = prefs.theme;
+  // Light, dark, or (no attribute) whatever the phone uses. The CSS reads data-theme. Black is dark plus data-black.
+  const black = prefs.theme === 'black';
+  if (prefs.theme === 'system') delete root.dataset.theme; else root.dataset.theme = black ? 'dark' : prefs.theme;
+  root.toggleAttribute('data-black', black);
   applyPalette();
   LANG = pickLang(prefs.lang);
   applyStaticText();
   LG.sync();
 }
-function appearanceHtml(){
-  const sw = COLORS.map(([k, h]) => `<button type="button" class="sw" style="--c:${k === 'latte' ? '#B08968' : hsl(h, 31, 55)}" data-act="set-color" data-v="${k}" aria-pressed="${prefs.color === k}" aria-label="${t('col.' + k)}" title="${t('col.' + k)}">${CHECK}</button>`).join('');
-  const custom = prefs.color.startsWith('#');
+const optRow = (act, v, on, name, sub) => `<button type="button" class="orow" role="radio" data-act="${act}" data-v="${v}" aria-pressed="${on}" aria-checked="${on}"><span>${name}${sub ? `<small>${sub}</small>` : ''}</span><span class="ck">${CHECK}</span></button>`;
+const langOptions = () => [['system', t('ap.system'), LOCALES[pickLang('system')].name], ...Object.keys(LOCALES).map(k => [k, LOCALES[k].name, ''])];
+// App style, theme, colour and language. The first-time setup asks for the language earlier, so it leaves that out.
+function appearanceHtml(language = true){
+  const swatch = (k, c) => `<button type="button" class="sw" style="--c:${css(c)};--on:${css(COLORS.some(x => x[0] === k) ? WHITE : textOn(c))}" data-act="set-color" data-v="${k}" aria-pressed="${prefs.color === k}" aria-label="${t('col.' + k)}" title="${t('col.' + k)}">${CHECK}</button>`;
+  const sw = COLORS.map(([k, h]) => swatch(k, k === 'latte' ? hexRgb('#B08968') : hslRgb(h, 31, 55))).join('') + VIVID.map(([k, hex]) => swatch(k, hexRgb(hex))).join('');
+  const pick = parseCustom(prefs.color), custom = !!pick;
   const langName = prefs.lang === 'system' ? t('ap.system') + ' · ' + LOCALES[LANG].name : LOCALES[LANG].name;
   return `<div class="ap">
     <div class="ap-sec"><div class="label">${t('ap.style')}</div>
       <div class="optlist" role="radiogroup" aria-label="${t('ap.style')}">
-        <button type="button" class="orow" role="radio" data-act="set-style" data-v="material" aria-pressed="${prefs.style === 'material'}" aria-checked="${prefs.style === 'material'}">${t('ap.material')}<span class="ck">${CHECK}</span></button>
-        <button type="button" class="orow" role="radio" data-act="set-style" data-v="glass" aria-pressed="${prefs.style === 'glass'}" aria-checked="${prefs.style === 'glass'}">${t('ap.glass')} <span class="pill">${t('ap.beta')}</span><span class="ck">${CHECK}</span></button>
+        ${optRow('set-style', 'material', prefs.style === 'material', t('ap.material'))}
+        ${optRow('set-style', 'glass', prefs.style === 'glass', `${t('ap.glass')} <span class="pill">${t('ap.beta')}</span>`)}
       </div></div>
     <div class="ap-sec"><div class="label">${t('ap.theme')}</div>
       <div class="optlist" role="radiogroup" aria-label="${t('ap.theme')}">
-        ${[['system', t('ap.auto'), t('ap.autoS')], ['light', t('ap.light'), ''], ['dark', t('ap.dark'), '']].map(([v, name, sub]) =>
-          `<button type="button" class="orow" role="radio" data-act="set-theme" data-v="${v}" aria-pressed="${prefs.theme === v}" aria-checked="${prefs.theme === v}"><span>${name}${sub ? `<small>${sub}</small>` : ''}</span><span class="ck">${CHECK}</span></button>`).join('')}
+        ${[['system', t('ap.auto'), t('ap.autoS')], ['light', t('ap.light')], ['dark', t('ap.dark')], ['black', t('ap.black'), t('ap.blackS')]]
+          .map(([v, name, sub]) => optRow('set-theme', v, prefs.theme === v, name, sub)).join('')}
       </div></div>
     <div class="ap-sec"><div class="label">${t('ap.color')}</div>
-      <div class="swatches">${sw}<span class="sw custom" style="${custom ? '--c:' + hsl(colorHue(prefs.color), 31, 55) : ''}" aria-pressed="${custom}" title="${t('ap.custom')}">${CHECK}<input type="color" id="customColor" value="${custom ? prefs.color : '#b08968'}" aria-label="${t('ap.custom')}"></span></div></div>
-    <button type="button" class="lrow" data-act="pick-lang"><span><b>${t('ap.lang')}</b><span class="muted">${esc(langName)}</span></span><span class="chev" aria-hidden="true">›</span></button>
+      <div class="swatches">${sw}<button type="button" class="sw custom" data-act="set-custom" aria-pressed="${custom}" aria-label="${t('ap.custom')}" title="${t('ap.custom')}">${CHECK}</button></div>
+      <span class="muted small">${custom ? t('ap.custom') : t('col.' + prefs.color)}</span>
+      ${custom ? `<div class="pick"><input type="range" min="0" max="360" value="${Math.round(pick.h)}" data-hue aria-label="${t('ap.hue')}">
+        <div class="shade" data-shade role="application" tabindex="0" aria-label="${t('ap.shade')}"><i></i></div></div>` : ''}</div>
+    ${language ? `<button type="button" class="lrow" data-act="pick-lang"><span><b>${t('ap.lang')}</b><span class="muted">${esc(langName)}</span></span><span class="chev" aria-hidden="true">›</span></button>` : ''}
   </div>`;
 }
 function setPref(k, v){
   prefs[k] = v; savePrefs(); applyAppearance();
-  render(); renderOnboard();
+  render(); renderOnboard(); syncPicker();
 }
+
+// Custom colour. While a finger is on it only the colours change, not the page, so the picker stays under the finger.
+function syncPicker(){
+  const p = parseCustom(prefs.color); if (!p) return;
+  const c = hsvRgb(p.h, p.s, p.v);
+  document.querySelectorAll('.sw.custom').forEach(el => { el.style.setProperty('--c', css(c)); el.style.setProperty('--on', css(textOn(c))); });
+  document.querySelectorAll('.pick').forEach(el => {
+    for (const [k, v] of [['--hue', css(hsvRgb(p.h, 1, 1))], ['--c', css(c)], ['--x', p.s * 100 + '%'], ['--y', (1 - p.v) * 100 + '%']]) el.style.setProperty(k, v);
+  });
+}
+function changeCustom(d){ prefs.color = customKey({ ...parseCustom(prefs.color), ...d }); savePrefs(); applyPalette(); syncPicker(); }
+document.addEventListener('input', e => { if (e.target.matches('[data-hue]')) changeCustom({ h: +e.target.value }); });
+(() => {
+  let box = null;
+  const at = e => {
+    const r = box.getBoundingClientRect(), part = x => Math.max(0, Math.min(1, x));
+    changeCustom({ s: part((e.clientX - r.left) / r.width), v: 1 - part((e.clientY - r.top) / r.height) });
+  };
+  document.addEventListener('pointerdown', e => {
+    box = e.button > 0 ? null : e.target.closest('[data-shade]'); if (!box) return;
+    try { box.setPointerCapture(e.pointerId); } catch (err){}
+    at(e);
+  });
+  document.addEventListener('pointermove', e => { if (box) at(e); });
+  for (const ev of ['pointerup', 'pointercancel']) document.addEventListener(ev, () => { box = null; });
+  document.addEventListener('keydown', e => {
+    if (!e.target.matches('[data-shade]')) return;
+    const d = { ArrowLeft: ['s', -.05], ArrowRight: ['s', .05], ArrowDown: ['v', -.05], ArrowUp: ['v', .05] }[e.key]; if (!d) return;
+    e.preventDefault();
+    changeCustom({ [d[0]]: Math.max(0, Math.min(1, parseCustom(prefs.color)[d[0]] + d[1])) });
+  });
+})();
 
 /* ---------- Liquid Glass refraction (Chromium) ---------- */
 // For each floating glass element, draw a displacement map the size of the element: inside a band along
@@ -829,7 +966,7 @@ const LG = (() => {
   let n = 0, pending = new Set(), raf = 0;
   const ro = ok ? new ResizeObserver(es => { es.forEach(e => pending.add(e.target)); schedule(); }) : null;
   function schedule(){ if (!raf) raf = requestAnimationFrame(() => { raf = 0; const p = [...pending]; pending.clear(); p.forEach(build); }); }
-  function mapUrl(w, h, r, bezel){
+  function mapUrl(w, h, r, bezel, bend = e => e * e * e){
     const c = document.createElement('canvas'); c.width = w; c.height = h;
     const ctx = c.getContext('2d'), img = ctx.createImageData(w, h), d = img.data;
     const hw = w / 2, hh = h / 2;
@@ -840,7 +977,7 @@ const LG = (() => {
       for (let x = 0; x < w; x++){
         const px = x + .5 - hw, dist = sd(px, py);
         if (dist > 0 || dist < -bezel) continue;
-        const e = 1 + dist / bezel, k = e * e * e;
+        const e = 1 + dist / bezel, k = bend(e);
         let nx = sd(px + 1, py) - sd(px - 1, py), ny = sd(px, py + 1) - sd(px, py - 1);
         const len = Math.hypot(nx, ny) || 1; nx /= len; ny /= len;
         const o = (y * w + x) * 4;
@@ -862,6 +999,12 @@ const LG = (() => {
     const bezel = Math.max(8, Math.min(r * 1.1 + 6, 28, Math.min(w, h) / 2));
     const scale = Math.min(70, bezel * 2.2);
     const id = el.dataset.lg || (el.dataset.lg = 'lg' + (++n));
+    filter(id, w, h, mapUrl(w, h, r, bezel), scale, .07);
+    const v = `blur(${el.matches('.sheet, .note-panel, .dlg') ? 14 : 5}px) url(#${id}) saturate(1.8)`;
+    el.style.backdropFilter = v; el.style.webkitBackdropFilter = '';
+  }
+  // The SVG filter itself. `split` is how much less each next colour is bent.
+  function filter(id, w, h, map, scale, split){
     let f = document.getElementById(id);
     if (!f){ f = document.createElementNS(NS, 'filter'); f.id = id; defs.appendChild(f); }
     f.setAttribute('x', '0'); f.setAttribute('y', '0'); f.setAttribute('width', w); f.setAttribute('height', h);
@@ -869,13 +1012,22 @@ const LG = (() => {
     f.setAttribute('color-interpolation-filters', 'sRGB');
     const disp = (s, res) => `<feDisplacementMap in="SourceGraphic" in2="map" scale="${s.toFixed(1)}" xChannelSelector="R" yChannelSelector="G" result="${res}"/>`;
     const only = (inp, m, res) => `<feColorMatrix in="${inp}" type="matrix" values="${m} 0 0 0 1 0" result="${res}"/>`;
-    f.innerHTML = `<feImage href="${mapUrl(w, h, r, bezel)}" x="0" y="0" width="${w}" height="${h}" preserveAspectRatio="none" result="map"/>`
+    f.innerHTML = `<feImage href="${map}" x="0" y="0" width="${w}" height="${h}" preserveAspectRatio="none" result="map"/>`
       + disp(scale, 'dr') + only('dr', '1 0 0 0 0 0 0 0 0 0 0 0 0 0 0', 'r')
-      + disp(scale * .93, 'dg') + only('dg', '0 0 0 0 0 0 1 0 0 0 0 0 0 0 0', 'g')
-      + disp(scale * .86, 'db') + only('db', '0 0 0 0 0 0 0 0 0 0 0 0 1 0 0', 'b')
+      + disp(scale * (1 - split), 'dg') + only('dg', '0 0 0 0 0 0 1 0 0 0 0 0 0 0 0', 'g')
+      + disp(scale * (1 - 2 * split), 'db') + only('db', '0 0 0 0 0 0 0 0 0 0 0 0 1 0 0', 'b')
       + '<feBlend in="r" in2="g" mode="screen" result="rg"/><feBlend in="rg" in2="b" mode="screen"/>';
-    const v = `blur(${el.matches('.sheet, .note-panel, .dlg') ? 14 : 5}px) url(#${id}) saturate(1.8)`;
-    el.style.backdropFilter = v; el.style.webkitBackdropFilter = '';
+  }
+  // The tab bar's lens bends its own picture of the tabs: nearly flat in the middle, steep at the very rim.
+  let lensKey = '';
+  function lens(el, w, h){
+    if (!ok) return;
+    w = Math.round(w); h = Math.round(h);
+    if (lensKey !== w + 'x' + h){
+      lensKey = w + 'x' + h;
+      filter('lgLens', w, h, mapUrl(w, h, h / 2, 14, e => 1 - Math.sqrt(1 - e * e)), 32, .12);
+    }
+    el.style.filter = 'url(#lgLens)';
   }
   function clear(el){ el.style.backdropFilter = ''; delete el.dataset.lgKey; }
   function sync(){
@@ -887,7 +1039,7 @@ const LG = (() => {
     });
     schedule();
   }
-  return { ok, sync };
+  return { ok, sync, lens };
 })();
 
 /* ---------- state ---------- */
@@ -903,24 +1055,21 @@ const view = $('#view');
 function render(){
   const t0 = todayStr(), d = new Date();
   $('#when').innerHTML = LC().wd[d.getDay()] + ', ' + d.getDate() + ' ' + LC().months[d.getMonth()].slice(0, 3) + '<br><span class="num">' + t('when.day', { d: d.getDate(), n: daysIn(t0.slice(0, 7)) }) + '</span>';
-  document.querySelectorAll('nav.tabs button').forEach(b => b.setAttribute('aria-current', b.dataset.tab === tab ? 'page' : 'false'));
+  document.querySelectorAll('#tabRow button').forEach(b => b.setAttribute('aria-current', b.dataset.tab === tab ? 'page' : 'false'));
   ({ today: renderToday, recurring: renderRecurring, history: renderHistory, setup: renderSetup })[tab]();
   view.classList.remove('enter');
   if (enterNext){ void view.offsetWidth; view.classList.add('enter'); enterNext = false; }
+  syncPicker();
   updateBell();
   moveInd();
 }
 
-// Slide the glass droplet in the tab bar to the current tab.
+// Bring the glass droplet in the tab bar to the current tab: it travels there as the lens (see below).
 let indAt = null;
 function moveInd(){
-  const ind = $('#tabInd'), b = document.querySelector('nav.tabs button[data-tab="' + tab + '"]');
-  if (!ind || !b || root.dataset.style !== 'glass') return;
-  const x = b.offsetLeft, w = b.offsetWidth;
-  if (indAt !== null && indAt !== tab && !reduceMotion()){ ind.classList.remove('squish'); void ind.offsetWidth; ind.classList.add('squish'); }
-  if (indAt === null) ind.style.transition = 'none';
-  ind.style.transform = 'translateX(' + x + 'px)'; ind.style.width = w + 'px';
-  if (indAt === null){ void ind.offsetWidth; ind.style.transition = ''; }
+  const b = document.querySelector('#tabRow button[data-tab="' + tab + '"]');
+  if (!b || root.dataset.style !== 'glass') return;
+  if (indAt === null || (indAt !== tab && reduceMotion())) NAV.jump(b); else if (indAt !== tab) NAV.glide(b);
   indAt = tab;
 }
 window.addEventListener('resize', () => { indAt = null; moveInd(); });
@@ -931,28 +1080,89 @@ function animTab(t){
 }
 function goTab(t){
   animTab(t);
-  if (t !== tab){ enterNext = true; spinNext = true; }
+  if (t !== tab){ enterNext = true; spinNext = true; } else NAV.bump();
   tab = t; state.tab = tab; save(); openDay = null; window.scrollTo(0, 0); render();
 }
 
-// Liquid Glass tab bar: hold the current tab (or slide it sideways) to pick the droplet up, slide it over
-// the tab you want and let go: that tab opens. Letting go over + puts it back. A quick tap is still a tap.
-(() => {
-  const bar = $('#tabsIn'), ind = $('#tabInd');
-  const btns = () => [...bar.querySelectorAll('button')];
+// Liquid Glass tab bar. Tap a tab and the droplet turns into a lens, slides over there and lands. Hold the
+// current tab (or slide it sideways) to pick the lens up, slide it over the tab you want and let go: that tab
+// opens. Letting go over + puts it back.
+const NAV = (() => {
+  const bar = $('#tabsIn'), ind = $('#tabInd'), row = $('#tabRow'), lens = $('#tabLens'), ZOOM = 1.1;
+  const btns = () => [...row.children];
   const buzz = ms => { try { navigator.vibrate && navigator.vibrate(ms); } catch (e){} };
-  let g = null, swallow = false;
-  const slotAt = x => { const bs = btns(); for (let i = 0; i < bs.length; i++) if (x < bs[i].getBoundingClientRect().right) return i; return bs.length - 1; };
-  function follow(x){
+  let g = null, swallow = false, x = 0, v = 0, raf = 0, bumpT = 0, clearT = 0;
+  const slotAt = px => { const bs = btns(); for (let i = 0; i < bs.length; i++) if (px < bs[i].getBoundingClientRect().right) return i; return bs.length - 1; };
+
+  function openLens(){
+    clearTimeout(clearT); clearTimeout(bumpT);
+    if (bar.classList.contains('lensed')) return;
+    // What the lens shows: a copy of the tabs, in the accent colour (see the CSS).
+    const copy = row.cloneNode(true);
+    for (const e of [copy, ...copy.querySelectorAll('[id]')]) e.removeAttribute('id');
+    copy.style.width = row.offsetWidth + 'px';
+    const see = document.createElement('div'); see.className = 'see'; see.append(copy);
+    lens.replaceChildren(see);
+    const w = Math.round(ind.offsetWidth * 1.28), h = row.offsetHeight + 18;
+    lens.style.width = w + 'px';
+    // The hole it leaves in the bar's own tabs: a pill, as a mask picture.
+    bar.style.setProperty('--hw', w + 'px');
+    bar.style.setProperty('--hole', `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><rect width="${w}" height="${h}" rx="${h / 2}"/></svg>`)}")`);
+    LG.lens(see, lens.offsetWidth, lens.offsetHeight);
+    bar.classList.add('lensed');
+    place(x);
+  }
+  function closeLens(){
+    clearTimeout(bumpT); clearTimeout(clearT);
+    bar.classList.remove('lensed');
+    clearT = setTimeout(() => lens.replaceChildren(), 200);
+  }
+  // Put the droplet, and the lens around it, `left` pixels from the left of the bar.
+  function place(left){
+    x = left;
+    ind.style.transform = 'translateX(' + x + 'px)';
+    const copy = lens.querySelector('.tabrow'); if (!copy) return;
+    const w = lens.offsetWidth, mid = x + ind.offsetWidth / 2, off = row.offsetLeft;
+    lens.style.transform = 'translateX(' + (mid - w / 2) + 'px)';
+    // As a length from the left edge; in a mask position, percentages would count from the hole's own width.
+    bar.style.setProperty('--hx', (mid - w / 2 - off) + 'px');
+    copy.style.transform = `translate(${w / 2 - (mid - off) * ZOOM}px, -50%) scale(${ZOOM})`;
+  }
+  function jump(b){
+    cancelAnimationFrame(raf); v = 0;
+    ind.style.width = b.offsetWidth + 'px'; closeLens(); place(b.offsetLeft);
+  }
+  // Spring over to a tab as the lens, which settles back into the droplet as it arrives.
+  function glide(b){
+    cancelAnimationFrame(raf);
+    openLens();
+    const to = b.offsetLeft, near = b.offsetWidth * .1;
+    let last = performance.now(), landed = false;
+    const step = now => {
+      let dt = Math.min(.05, Math.max(0, (now - last) / 1000)); last = now;
+      for (; dt > 0; dt -= .004){ const h = Math.min(dt, .004); v += (-340 * (x - to) - 22.9 * v) * h; x += v * h; }
+      const done = Math.abs(x - to) < .3 && Math.abs(v) < 5;
+      place(done ? to : x);
+      if (!landed && Math.abs(x - to) < near){ landed = true; closeLens(); }
+      if (done) v = 0; else raf = requestAnimationFrame(step);
+    };
+    raf = requestAnimationFrame(step);
+  }
+  // A tap on the current tab: the lens lifts and settles where it is.
+  function bump(){
+    if (root.dataset.style !== 'glass' || reduceMotion()) return;
+    openLens(); bumpT = setTimeout(closeLens, 260);
+  }
+
+  function follow(px){
     const bs = btns(), r = bar.getBoundingClientRect(), w = ind.offsetWidth;
     const min = bs[0].offsetLeft, max = bs[bs.length - 1].offsetLeft + bs[bs.length - 1].offsetWidth - w;
-    let l = x - r.left - w / 2;
+    let l = px - r.left - w / 2;
     if (l < min) l = min + (l - min) * .25; else if (l > max) l = max + (l - max) * .25;  // rubber band
-    ind.style.transform = 'translateX(' + l + 'px)';
-    const i = slotAt(x);
+    place(l);
+    const i = slotAt(px);
     if (i !== g.hover){
       g.hover = i;
-      bs.forEach((b, j) => b.classList.toggle('hover', j === i && !b.classList.contains('add')));
       if (!bs[i].classList.contains('add')) buzz(4);
     }
   }
@@ -960,8 +1170,8 @@ function goTab(t){
     if (!g || g.active) return;
     g.active = true;
     try { bar.setPointerCapture(g.id); } catch (e){}
-    bar.classList.add('dragging'); ind.classList.add('held');
-    ind.style.transition = 'scale .3s cubic-bezier(.34,1.56,.64,1), background .2s, box-shadow .2s';
+    cancelAnimationFrame(raf); v = 0;
+    openLens();
     buzz(10);
     follow(g.lastX);
   }
@@ -971,10 +1181,9 @@ function goTab(t){
     if (!was.active) return;  // a plain tap: the click handler takes it
     swallow = true; setTimeout(() => { swallow = false; }, 400);
     const bs = btns(), b = bs[slotAt(was.lastX)];
-    bar.classList.remove('dragging'); ind.classList.remove('held'); ind.style.transition = '';
-    bs.forEach(x => x.classList.remove('hover'));
     const target = !cancelled && b && b.dataset.tab ? b.dataset.tab : tab;
-    if (target !== tab) goTab(target); else { indAt = tab; const cur = bs.find(x => x.dataset.tab === tab); ind.style.transform = 'translateX(' + cur.offsetLeft + 'px)'; }
+    const to = bs.find(e => e.dataset.tab === target);
+    if (target !== tab) goTab(target); else if (reduceMotion()) jump(to); else glide(to);
   }
   bar.addEventListener('pointerdown', e => {
     if (root.dataset.style !== 'glass' || e.button > 0 || g) return;
@@ -994,6 +1203,7 @@ function goTab(t){
   // The click that follows letting go of the droplet isn't a tap on a tab.
   document.addEventListener('click', e => { if (swallow && e.target.closest('nav.tabs')){ swallow = false; e.stopPropagation(); e.preventDefault(); } }, true);
   bar.addEventListener('contextmenu', e => { if (root.dataset.style === 'glass') e.preventDefault(); });
+  return { jump, glide, bump };
 })();
 
 function renderToday(){
@@ -1003,17 +1213,21 @@ function renderToday(){
   const todaysIn = (state.extra || []).filter(e => e.date === td);
   const spentToday = sum(todays.map(e => e.amount));
   const notStarted = s.accDays === 0;
+  // Set up to start in a later month: the month card shows that first month, and there's nothing to spend from yet.
+  const startYm = state.start.slice(0, 7), waiting = startYm > ym;
+  const m = waiting ? summary(state, startYm, 0) : s;
+  const daily = notStarted ? 0 : s.daily;
   const pot = s.available + spentToday;  // today's money before anything was spent today
   const st = notStarted ? 'safe' : moneyState(s.available, s.daily, pot);
-  const todayGets = s.daily + s.todayExtra;
+  const todayGets = daily + s.todayExtra;
   const todayLeft = todayGets - spentToday;
   // Outer ring: share of today's money still left, so it starts each day full. In debt it shows how much of tomorrow is already used.
   const ring = st === 'debt' ? (s.daily > 0 ? Math.min(1, -s.available / s.daily) : 1) : (pot > 0 ? s.available / pot : 0);
   // Inner ring: share of the whole month's budget still left.
-  const monthRing = s.leftInMonth < 0 ? 1 : (s.finalBudget > 0 ? s.leftInMonth / s.finalBudget : 0);
+  const monthRing = waiting ? 0 : s.leftInMonth < 0 ? 1 : (s.finalBudget > 0 ? s.leftInMonth / s.finalBudget : 0);
   const label = t('st.' + st);
   let sub;
-  if (notStarted) sub = t('today.notStarted', { date: state.start });
+  if (notStarted) sub = t('today.notStarted', { date: fullDate(state.start) });
   else if (st === 'debt') sub = t('today.subDebt', { over: rp(-s.available), daily: rp(s.daily), left: rp(s.available + s.daily) });
   else if (st === 'danger') sub = t('today.subDanger', { pot: rp(pot), daily: rp(s.daily) });
   else sub = t('today.subSafe', { avail: rp(s.available), pot: rp(pot), daily: rp(s.daily) });
@@ -1029,17 +1243,17 @@ function renderToday(){
         <span class="status"><i></i>${label}</span>
       </div>
     </div>
-    <div class="legend">
+    ${waiting ? '' : `<div class="legend">
       <span><i style="background:${st === 'debt' ? 'var(--debt)' : st === 'danger' ? 'var(--danger)' : 'var(--safe)'}"></i>${t('legend.today')}</span>
       <span><i style="background:${s.leftInMonth < 0 ? 'var(--debt)' : 'var(--accent)'}"></i>${s.leftInMonth < 0 ? t('legend.monthOver', { x: rp(-s.leftInMonth) }) : t('legend.monthLeft', { x: rp(s.leftInMonth), y: rp(s.finalBudget) })}</span>
-    </div>
+    </div>`}
     <div class="sub">${sub}</div>
   </section>
 
   <section class="card">
     <h2>${t('today.title')}</h2>
     <div class="rows">
-      <div class="row"><span class="k">${t('today.budget')}</span><span class="v">${rp(s.daily)}</span></div>
+      <div class="row"><span class="k">${t('today.budget')}</span><span class="v">${rp(daily)}</span></div>
       ${s.todayExtra ? `<div class="row"><span class="k">${t('today.extra')}</span><span class="v pos-t">+${rp(s.todayExtra)}</span></div>` : ''}
       <div class="row"><span class="k">${t('today.spent')}</span><span class="v">${rp(spentToday)}</span></div>
       <div class="row total"><span class="k">${t('today.own')}</span><span class="v ${todayLeft < 0 ? 'neg-t' : 'pos-t'}">${rp(todayLeft)}</span></div>
@@ -1050,19 +1264,19 @@ function renderToday(){
   </section>
 
   <section class="card">
-    <h2>${monthName(ym)}</h2>
+    <h2>${monthName(m.ym)}</h2>
     <div class="rows">
-      ${s.midStart
-        ? `<div class="row"><span class="k">${t('m.leftWhenStarted', { d: ord(s.firstDay) })}</span><span class="v">${rp(s.monthly)}</span></div>
-           <div class="row"><span class="k">${t('m.recurring')}</span><span class="v muted">${t('m.from', { m: monthOnly(idxYm(ymIdx(ym) + 1)) })}</span></div>`
-        : `<div class="row"><span class="k">${t('m.budget')}${s.every > 1 ? `<br><small>${t('m.split', { a: rp(s.amount), n: s.every })}</small>` : ''}</span><span class="v">${rp(s.monthly)}</span></div>
-           <div class="row"><span class="k">${t('m.recurring')}</span><span class="v">${s.recTotal ? '−' + rp(s.recTotal) : rp(0)}</span></div>`}
-      ${s.extraTotal ? `<div class="row"><span class="k">${t('m.extra')}</span><span class="v pos-t">+${rp(s.extraTotal)}</span></div>` : ''}
-      <div class="row total"><span class="k">${t('m.final')}</span><span class="v ${s.finalBudget < 0 ? 'neg-t' : ''}">${rp(s.finalBudget)}</span></div>
-      <div class="row"><span class="k">${t('m.spent')}</span><span class="v">${rp(s.spentMonth)}</span></div>
-      <div class="row"><span class="k">${t('m.left')}</span><span class="v ${s.leftInMonth < 0 ? 'neg-t' : 'pos-t'}">${rp(s.leftInMonth)}</span></div>
-      <div class="row"><span class="k">${t('m.daily')}</span><span class="v">${rp(s.daily)}</span></div>
-      <div class="row"><span class="k">${t('m.recommended')}</span><span class="v">${rp(s.recommended)}</span></div>
+      ${m.midStart
+        ? `<div class="row"><span class="k">${t('m.leftWhenStarted', { d: ord(m.firstDay) })}</span><span class="v">${rp(m.monthly)}</span></div>
+           <div class="row"><span class="k">${t('m.recurring')}</span><span class="v muted">${t('m.from', { m: monthOnly(idxYm(ymIdx(m.ym) + 1)) })}</span></div>`
+        : `<div class="row"><span class="k">${t('m.budget')}${m.every > 1 ? `<br><small>${t('m.split', { a: rp(m.amount), n: m.every })}</small>` : ''}</span><span class="v">${rp(m.monthly)}</span></div>
+           <div class="row"><span class="k">${t('m.recurring')}</span><span class="v">${m.recTotal ? '−' + rp(m.recTotal) : rp(0)}</span></div>`}
+      ${m.extraTotal ? `<div class="row"><span class="k">${t('m.extra')}</span><span class="v pos-t">+${rp(m.extraTotal)}</span></div>` : ''}
+      <div class="row total"><span class="k">${t('m.final')}</span><span class="v ${m.finalBudget < 0 ? 'neg-t' : ''}">${rp(m.finalBudget)}</span></div>
+      <div class="row"><span class="k">${t('m.spent')}</span><span class="v">${rp(m.spentMonth)}</span></div>
+      <div class="row"><span class="k">${t('m.left')}</span><span class="v ${m.leftInMonth < 0 ? 'neg-t' : 'pos-t'}">${rp(m.leftInMonth)}</span></div>
+      <div class="row"><span class="k">${t('m.daily')}</span><span class="v">${rp(m.daily)}</span></div>
+      <div class="row"><span class="k">${t('m.recommended')}</span><span class="v">${rp(m.recommended)}</span></div>
     </div>
   </section>
   `;
@@ -1130,8 +1344,8 @@ function extraHtml(e){
 }
 
 function renderRecurring(){
-  const ym = todayStr().slice(0, 7), next = idxYm(ymIdx(ym) + 1);
-  const s = summary(state, ym, 1);
+  const ym = [todayStr().slice(0, 7), state.start.slice(0, 7)].sort()[1];  // starting in a later month: show that one
+  const next = idxYm(ymIdx(ym) + 1), s = summary(state, ym, 1);
   const items = state.recurring.slice().sort((a, b) => a.name.localeCompare(b.name));
   const avg = sum(state.recurring.filter(r => r.active !== false).map(r => r.amount / r.every));
   view.innerHTML = `
@@ -1207,7 +1421,7 @@ function renderHistory(){
       <button type="button" data-act="hist-next" aria-label="${t('hist.next')}" ${ym >= curYm ? 'disabled' : ''}>›</button>
     </div>
     <div class="rows" style="margin-top:10px">
-      <div class="row"><span class="k">${t('hist.final')}</span><span class="v">${rp(s.finalBudget)}</span></div>
+      <div class="row"><span class="k">${t('hist.final')}</span><span class="v">${rp(s.firstDay === null ? s.extraTotal : s.finalBudget)}</span></div>
       <div class="row"><span class="k">${t('hist.spentM')}</span><span class="v">${rp(s.spentMonth)}</span></div>
       ${s.extraTotal ? `<div class="row"><span class="k">${t('m.extra')}</span><span class="v pos-t">+${rp(s.extraTotal)}</span></div>` : ''}
       <div class="row"><span class="k">${isCur ? t('hist.givenSoFar') : t('hist.givenTotal')}</span><span class="v">${rp(s.accrued)}</span></div>
@@ -1229,11 +1443,12 @@ function perMonthText(amount, every){
   return every === 1 ? t('pm.one', { x: rp(amount) }) : t('pm.split', { x: rp(Math.floor(amount / every)), n: every });
 }
 function renderSetup(){
-  const td = todayStr(), ym = td.slice(0, 7), next = idxYm(ymIdx(ym) + 1);
+  const td = todayStr(), ym = [td.slice(0, 7), state.start.slice(0, 7)].sort()[1];  // the first month, when that's still ahead
+  const next = idxYm(ymIdx(ym) + 1), dailyNow = dailyAt(state, [td, state.start].sort()[1]);
   const s = summary(state, ym, 1), cfg = settingsFor(state, ym);
   const amount = cfg.amount != null ? cfg.amount : monthlyOf(cfg), every = cfg.every || 1;
   const startDay = +state.start.slice(8, 10);
-  const firstMonthNow = state.start.slice(0, 7) === ym;  // the start date only matters during your first month
+  const firstMonthNow = state.start.slice(0, 7) >= td.slice(0, 7);  // the start date only matters during your first month
   view.innerHTML = `
   <form class="form" id="setupForm" style="gap:12px">
   <section class="card form">
@@ -1245,10 +1460,10 @@ function renderSetup(){
       <span class="calc" id="fCalc">${perMonthText(amount, every)}</span>
     </div>
     ${s.midStart ? `
-      ${amountField('fDaily', t('set.dailyRest', { m: monthOnly(ym) }), dailyAt(state, td), t('set.recHintMid', { rec: rp(s.recommended), left: rp(s.baseFinal), n: s.trackDays }))}
+      ${amountField('fDaily', t('set.dailyRest', { m: monthOnly(ym) }), dailyNow, t('set.recHintMid', { rec: rp(s.recommended), left: rp(s.baseFinal), n: s.trackDays }))}
       ${amountField('fDailyNext', t('set.dailyFrom', { date: firstOf(next) }), dailyAt(state, next + '-01'))}
       <span class="hint" id="fRecHint" style="margin-top:-8px"></span>` : `
-      ${amountField('fDaily', t('set.daily'), dailyAt(state, td), t('set.dailyHint'))}
+      ${amountField('fDaily', t('set.daily'), dailyNow, t('set.dailyHint'))}
       <span class="hint" id="fRecHint" style="margin-top:-8px"></span>`}
   </section>
   ${firstMonthNow ? `<section class="card form">
@@ -1322,19 +1537,53 @@ let setupUpdateRec = null;
 const sheetBg = $('#sheetBg'), sheet = $('#sheet');
 let sheetToken = 0;
 function openSheet(html, onOpen){
-  sheetToken++; sheetBg.classList.remove('closing');
-  sheet.innerHTML = '<div class="grip"></div>' + html; sheetBg.classList.add('open'); onOpen && onOpen();
+  sheetToken++; sheetBg.classList.remove('closing'); setPull(0);
+  sheet.innerHTML = '<div class="grip"></div><div class="sheet-in">' + html + '</div>'; sheetBg.classList.add('open'); onOpen && onOpen();
   LG.sync();
 }
 // Slide the sheet down and fade the backdrop before removing it.
 function closeSheet(){
   if (!sheetBg.classList.contains('open') || sheetBg.classList.contains('closing')) return;
   const my = ++sheetToken;
-  const done = () => { if (my !== sheetToken) return; sheetBg.classList.remove('open', 'closing'); sheet.innerHTML = ''; };
+  const done = () => { if (my !== sheetToken) return; sheetBg.classList.remove('open', 'closing'); sheet.innerHTML = ''; setPull(0); };
   if (reduceMotion()) return done();
   sheetBg.classList.add('closing');
   setTimeout(done, 220);
 }
+// Pull a sheet down by the line on top. Far enough, or with a flick, it closes without saving, like Cancel;
+// let go earlier and it goes back. It never goes above where it opens.
+let pull = 0;
+function setPull(y, ms){
+  pull = Math.max(0, y);
+  sheet.style.transition = ms && !reduceMotion() ? 'translate ' + ms + 'ms cubic-bezier(.22,1,.36,1)' : '';
+  sheet.style.translate = pull ? '0 ' + pull + 'px' : ms ? '0 0' : '';
+}
+(() => {
+  let d = null;
+  sheet.addEventListener('pointerdown', e => {
+    if (d || e.button > 0 || !e.target.closest('.grip') || sheetBg.classList.contains('closing')) return;
+    // Grabbed while it was still going back: carry on from where it is on screen.
+    const now = parseFloat((getComputedStyle(sheet).translate.split(' ')[1]) || 0) || 0;
+    setPull(now);
+    d = { id: e.pointerId, y0: e.clientY - now, pts: [[e.timeStamp, e.clientY]] };
+    try { sheet.setPointerCapture(e.pointerId); } catch (err){}
+  });
+  sheet.addEventListener('pointermove', e => {
+    if (!d || e.pointerId !== d.id) return;
+    setPull(e.clientY - d.y0);
+    d.pts.push([e.timeStamp, e.clientY]);
+    while (d.pts.length > 2 && e.timeStamp - d.pts[0][0] > 100) d.pts.shift();
+  });
+  const end = e => {
+    if (!d || e.pointerId !== d.id) return;
+    const [t0, y0] = d.pts[0], dt = e.timeStamp - t0, speed = dt > 0 ? (e.clientY - y0) / dt * 1000 : 0;  // px per second
+    d = null;
+    const h = sheet.offsetHeight, far = Math.min(120, h * .3);
+    if (e.type === 'pointerup' && (speed > 400 || (pull > far && speed > -400))){ closeSheet(); if (sheetBg.classList.contains('closing')) setPull(h, 220); }
+    else setPull(0, 300);
+  };
+  sheet.addEventListener('pointerup', end); sheet.addEventListener('pointercancel', end);
+})();
 // Only a tap that starts on the dimmed backdrop closes the sheet. When the phone keyboard closes mid-tap the
 // sheet drops by the keyboard's height, and the finger can lift over the backdrop; that must not count.
 let downOnSheetBg = false;
@@ -1351,8 +1600,7 @@ let downOnDlgBg = false;
 dlgBg.addEventListener('pointerdown', e => { downOnDlgBg = e.target === dlgBg; });
 dlgBg.addEventListener('click', e => { if (e.target === dlgBg && downOnDlgBg) closeDlg(); downOnDlgBg = false; });
 function openLangPicker(){
-  const opts = [['system', t('ap.system'), LOCALES[pickLang('system')].name], ...Object.keys(LOCALES).map(k => [k, LOCALES[k].name, ''])];
-  openDlg(`<h3 id="dlgTitle">${t('ap.lang')}</h3><div class="dlg-list" role="radiogroup">${opts.map(([k, name, sub]) =>
+  openDlg(`<h3 id="dlgTitle">${t('ap.lang')}</h3><div class="dlg-list" role="radiogroup">${langOptions().map(([k, name, sub]) =>
     `<button type="button" class="dlg-item" role="radio" data-act="lang-choose" data-v="${k}" aria-pressed="${prefs.lang === k}" aria-checked="${prefs.lang === k}">${CHECK}<span>${esc(name)}${sub ? `<small>${esc(sub)}</small>` : ''}</span></button>`).join('')}</div>
     <button type="button" class="cancel" data-act="dlg-close">${t('cancel')}</button>`);
 }
@@ -1596,14 +1844,15 @@ function getNotes(){
     b: t('n.planB', { d: rp(s.daily), t: rp(s.plannedTotal), o: rp(s.plannedTotal - s.finalBudget), r: rp(s.recommended) }),
     action: { label: t('n.change'), act: 'go-setup' } });
   // This month's recurring payments, as one note.
-  if (!s.midStart && s.recs.length){
+  const waiting = state.start.slice(0, 7) > ym;  // starts in a later month: nothing is taken out yet
+  if (!waiting && !s.midStart && s.recs.length){
     const parts = s.recs.map(x => esc(x.r.name) + ' ' + rp(x.charge) + (isSpread(x.r) ? t('n.setAside') : ''));
     out.push({ id: 'month-' + ym + '-' + s.recTotal, kind: 'info', t: t('n.monthT', { x: rp(s.recTotal), m: monthOnly(ym) }),
       b: t('n.monthB', { list: parts.join(', ') }) });
   }
   // Longer payments: due this month, or coming up next month.
   for (const r of state.recurring){
-    if (r.active === false || r.every === 1) continue;
+    if (waiting || r.active === false || r.every === 1) continue;
     if (dueIn(r, ym)) out.push({ id: 'due-' + r.id + '-' + ym, kind: 'info', t: t('n.dueT', { x: esc(r.name) }),
       b: isSpread(r)
         ? t('n.dueSpread', { a: rp(r.amount), billed: r.day > 1 ? t('n.billedOn', { d: ord(r.day) }) : '', p: rp(perMonth(r)) })
@@ -1657,22 +1906,25 @@ const OB_MARK = `<svg viewBox="0 0 120 120" class="ob-mark" aria-hidden="true" s
   <circle cx="81" cy="76" r="6" fill="var(--safe)"/></svg>`;
 function obCtx(){
   const td = todayStr(), ym = td.slice(0, 7), day = +td.slice(8, 10), next = idxYm(ymIdx(ym) + 1);
-  // The start question only makes sense in your first month. Going through setup again later keeps your history as it is.
-  const firstMonth = !state.setupDone || state.start.slice(0, 7) === ym;
-  const askStart = firstMonth && day > 1;
-  const midd = askStart && ob.mode === 'today';
-  return { t: td, ym, day, next, firstMonth, askStart, midd, curM: monthOnly(ym), nextM: monthOnly(next) };
+  // The start question only makes sense until your first month is over. Going through setup again later keeps your history as it is.
+  const firstMonth = !state.setupDone || state.start.slice(0, 7) >= ym;
+  const midd = firstMonth && day > 1 && ob.mode === 'today';
+  // The month the new budget starts in: this one, or the later one picked.
+  const from = firstMonth && ob.mode === 'later' ? [ob.startYm, next].sort()[1] : ym;
+  return { t: td, ym, day, next, firstMonth, midd, from, curM: monthOnly(ym), nextM: monthOnly(next) };
 }
-function obSteps(){ return obCtx().askStart ? ['welcome', 'look', 'budget', 'recurring', 'start', 'daily'] : ['welcome', 'look', 'budget', 'recurring', 'daily']; }
+function obSteps(){ return ['lang', 'welcome', 'look', 'budget', 'recurring', ...(obCtx().firstMonth ? ['start'] : []), 'daily']; }
 function obTemp(c){
-  return { ...state, start: c.midd ? c.t : (c.firstMonth ? c.ym + '-01' : state.start), startLeft: c.midd ? (ob.left || 0) : null,
-    months: { [c.ym]: { amount: ob.amount, every: ob.every, daily: 0 } } };
+  return { ...state, start: c.midd ? c.t : (c.firstMonth ? c.from + '-01' : state.start), startLeft: c.midd ? (ob.left || 0) : null,
+    months: { [c.from]: { amount: ob.amount, every: ob.every, daily: 0 } } };
 }
 function openOnboard(){
   const td = todayStr(), ym = td.slice(0, 7), day = +td.slice(8, 10), cfg = settingsFor(state, ym);
   const again = !!state.setupDone;
-  ob = { i: again ? 2 : 0, dir: 1, amount: again ? (cfg.amount != null ? cfg.amount : monthlyOf(cfg)) : 0, every: cfg.every || 1,
-    mode: day > 1 && (!again || state.startLeft != null) ? 'today' : 'first', left: state.startLeft, dailyNow: null, dailyNext: null };
+  const startYm = state.start.slice(0, 7), next = idxYm(ymIdx(ym) + 1);
+  // mode: "today", "first" (the 1st of this month) or "later" (the 1st of startYm).
+  ob = { i: again ? 3 : 0, dir: 1, amount: again ? (cfg.amount != null ? cfg.amount : monthlyOf(cfg)) : 0, every: cfg.every || 1,
+    mode: again && startYm > ym ? 'later' : day > 1 && (!again || state.startLeft != null) ? 'today' : 'first', startYm: [startYm, next].sort()[1], left: state.startLeft, dailyNow: null, dailyNext: null };
   closePanel();
   obEl.classList.remove('leaving'); obEl.classList.add('open');
   renderOnboard();
@@ -1688,7 +1940,12 @@ function renderOnboard(){
   const steps = obSteps(); ob.i = Math.min(ob.i, steps.length - 1);
   const key = steps[ob.i], c = obCtx();
   let title = '', lead = '', body = '', foot = '';
-  if (key === 'welcome'){
+  if (key === 'lang'){
+    title = t('ob.langT');
+    lead = t('ob.langL');
+    body = `<div class="optlist" role="radiogroup" aria-label="${t('ap.lang')}">${langOptions().map(([k, name, sub]) => optRow('set-lang', k, prefs.lang === k, esc(name), esc(sub))).join('')}</div>`;
+    foot = `<button type="button" class="btn block" data-act="ob-next">${t('next')}</button>`;
+  } else if (key === 'welcome'){
     title = 'Allowance.';
     lead = t('ob.welcomeLead');
     body = OB_MARK + `<ul class="ob-points"><li>${t('ob.p1')}</li><li>${t('ob.p2')}</li><li>${t('ob.p3')}</li></ul>`;
@@ -1696,8 +1953,8 @@ function renderOnboard(){
       <button type="button" class="btn ghost block" data-act="import">${t('ob.backup')}</button>`;
   } else if (key === 'look'){
     title = t('ob.lookT');
-    lead = t('ob.lookL');
-    body = appearanceHtml();
+    lead = t('ob.lookLApp');
+    body = appearanceHtml(false);
     foot = `<button type="button" class="btn block" data-act="ob-next">${t('next')}</button>`;
   } else if (key === 'budget'){
     title = t('ob.budgetT');
@@ -1718,15 +1975,20 @@ function renderOnboard(){
       ${unusedPresets().length ? `<div class="field"><label class="small muted">${t('ob.common')}</label>${presetChips('ob-preset')}</div>` : ''}`;
     foot = `<button type="button" class="btn block" data-act="ob-next">${items.length ? t('next') : t('ob.skip')}</button>`;
   } else if (key === 'start'){
-    title = t('ob.startT');
-    lead = t('ob.startL', { d: ord(c.day), m: c.curM });
+    title = t('ob.whenT');
+    lead = c.day > 1 ? t('ob.startL', { d: ord(c.day), m: c.curM }) : '';
+    const opt = (mode, name, sub) => `<button type="button" class="opt" data-act="ob-mode" data-mode="${mode}" aria-pressed="${ob.mode === mode}"><b>${name}</b><span>${sub}</span></button>`;
     body = `<div class="choice">
-      <button type="button" class="opt" data-act="ob-mode" data-mode="today" aria-pressed="${ob.mode === 'today'}"><b>${t('ob.fromToday')}</b><span>${t('ob.fromTodayS', { m: c.curM })}</span></button>
-      <button type="button" class="opt" data-act="ob-mode" data-mode="first" aria-pressed="${ob.mode === 'first'}"><b>${t('ob.fromFirst', { date: firstOf(c.ym) })}</b><span>${t('ob.fromFirstS')}</span></button></div>
-      ${ob.mode === 'today' ? amountField('obLeft', t('ob.leftQ', { m: c.curM }), ob.left) + `<p class="hint muted small" style="margin:-6px 0 0">${t('ob.leftHint', { n: c.nextM, date: firstOf(c.next) })}</p>` : ''}`;
+      ${c.day > 1 ? opt('today', t('ob.fromToday'), t('ob.fromTodayS', { m: c.curM })) : ''}
+      ${opt('first', t('ob.fromFirst', { date: firstOf(c.ym) }), t(c.day > 1 ? 'ob.fromFirstS' : 'ob.fromFirstNow'))}
+      ${opt('later', t('ob.later'), t('ob.laterS'))}</div>
+      ${ob.mode === 'later' ? `<div class="field"><label>${t('ob.laterQ')}</label>
+        <div class="chips">${Array.from({ length: 12 }, (_, j) => idxYm(ymIdx(c.ym) + j + 1)).map(m => `<button type="button" class="chip" data-act="ob-month" data-m="${m}" aria-pressed="${m === c.from}">${shortMonth(m)}</button>`).join('')}</div>
+        <span class="hint">${t('ob.laterHint', { date: fullDate(c.from + '-01') })}</span></div>` : ''}
+      ${c.midd ? amountField('obLeft', t('ob.leftQ', { m: c.curM }), ob.left) + `<p class="hint muted small" style="margin:-6px 0 0">${t('ob.leftHint', { n: c.nextM, date: firstOf(c.next) })}</p>` : ''}`;
     foot = `<button type="button" class="btn block" data-act="ob-next">${t('next')}</button>`;
   } else if (key === 'daily'){
-    const tmp = obTemp(c), sNow = summary(tmp, c.ym, c.day), sNext = summary(tmp, c.next, 1);
+    const tmp = obTemp(c), sNow = summary(tmp, c.from, c.day), sNext = summary(tmp, c.next, 1);
     if (ob.dailyNow == null) ob.dailyNow = sNow.recommended;
     if (ob.dailyNext == null) ob.dailyNext = sNext.recommended;
     title = t('ob.dailyT');
@@ -1735,16 +1997,17 @@ function renderOnboard(){
     body = c.midd
       ? amountField('obDailyNow', t('ob.restOf', { m: c.curM }), ob.dailyNow) + `<p class="hint muted small" style="margin:-6px 0 0">${t('ob.calcLeft', { x: rp(sNow.finalBudget), n: sNow.trackDays })}</p>`
         + amountField('obDailyNext', t('ob.from', { date: firstOf(c.next) }), ob.dailyNext) + `<p class="hint muted small" style="margin:-6px 0 0">${t('ob.calc', { m: rp(sNext.monthly), r: rp(sNext.recTotal), d: sNext.days })}</p>` + tooMuch(sNext)
-      : amountField('obDailyNow', t('ob.perDay'), ob.dailyNow) + `<p class="hint muted small" style="margin:-6px 0 0">${t('ob.calc', { m: rp(sNow.monthly), r: rp(sNow.recTotal), d: sNow.days })}</p>` + tooMuch(sNow);
+      : (c.from > c.ym ? `<p class="muted small" style="margin:0">${t('ob.laterHint', { date: fullDate(tmp.start) })}</p>` : '') + amountField('obDailyNow', t('ob.perDay'), ob.dailyNow) + `<p class="hint muted small" style="margin:-6px 0 0">${t('ob.calc', { m: rp(sNow.monthly), r: rp(sNow.recTotal), d: sNow.days })}</p>` + tooMuch(sNow);
     foot = `<button type="button" class="btn block" data-act="ob-finish">${t('ob.finish')}</button>`;
   }
   obEl.innerHTML = `<div class="ob">
     <div class="ob-top">${ob.i > 0 ? `<button type="button" class="back" data-act="ob-back">${t('ob.back')}</button>` : '<span></span>'}
       <div class="ob-dots" role="img" aria-label="${t('ob.step', { i: ob.i + 1, n: steps.length })}">${steps.map((_, j) => `<i class="${j === ob.i ? 'on' : ''}"></i>`).join('')}</div></div>
-    <div class="ob-body ${ob.dir > 0 ? 'fwd' : ob.dir < 0 ? 'bwd' : ''}"><h1 id="obTitle">${title}</h1><p class="lead">${lead}</p>${body}</div>
+    <div class="ob-body ${ob.dir > 0 ? 'fwd' : ob.dir < 0 ? 'bwd' : ''}"><h1 id="obTitle">${title}</h1>${lead ? `<p class="lead">${lead}</p>` : ''}${body}</div>
     <div class="ob-foot">${foot}</div></div>`;
   obEl.setAttribute('role', 'dialog'); obEl.setAttribute('aria-modal', 'true'); obEl.setAttribute('aria-labelledby', 'obTitle');
   ob.dir = 0;
+  syncPicker();
   // Keep what's typed in `ob` as it changes.
   const bind = (id, k, reset) => { const el = $('#' + id); if (!el) return; wireAmount(id); el.addEventListener('input', () => { ob[k] = el.value.trim() === '' ? null : parseAmount(el.value); if (reset) { ob.dailyNow = ob.dailyNext = null; } if (k === 'amount') $('#obCalc').textContent = perMonthText(ob.amount, ob.every); }); };
   bind('obAmt', 'amount', true); bind('obLeft', 'left', true); bind('obDailyNow', 'dailyNow'); bind('obDailyNext', 'dailyNext');
@@ -1758,15 +2021,15 @@ function syncObEvery(){
 function obNext(){
   const key = obSteps()[ob.i];
   if (key === 'budget' && !ob.amount){ const p = $('#obAmtP'); p.textContent = t('ob.errAmt'); p.classList.add('err'); $('#obAmt').focus(); return; }
-  if (key === 'start' && ob.mode === 'today' && ob.left == null){ const p = $('#obLeftP'); p.textContent = t('ob.errLeft'); p.classList.add('err'); $('#obLeft').focus(); return; }
+  if (key === 'start' && obCtx().midd && ob.left == null){ const p = $('#obLeftP'); p.textContent = t('ob.errLeft'); p.classList.add('err'); $('#obLeft').focus(); return; }
   ob.i++; ob.dir = 1; renderOnboard(); obEl.scrollTop = 0;
 }
 function obFinish(){
   const c = obCtx();
   checkpoint(state.setupDone ? t('cp.again') : t('cp.finished'));
-  if (c.firstMonth){ state.start = c.midd ? c.t : c.ym + '-01'; state.startLeft = c.midd ? (ob.left || 0) : null; }
+  if (c.firstMonth){ state.start = c.midd ? c.t : c.from + '-01'; state.startLeft = c.midd ? (ob.left || 0) : null; }
   for (const k of Object.keys(state.months)) if (k >= c.ym) delete state.months[k];
-  state.months[c.ym] = { amount: ob.amount || 0, every: ob.every, daily: ob.dailyNow || 0 };
+  state.months[c.from] = { amount: ob.amount || 0, every: ob.every, daily: ob.dailyNow || 0 };
   if (c.midd) state.months[c.next] = { amount: ob.amount || 0, every: ob.every, daily: ob.dailyNext || 0 };
   setDailyFrom(state, c.firstMonth ? state.start : c.t, ob.dailyNow || 0);
   if (c.midd) setDailyFrom(state, c.next + '-01', ob.dailyNext || 0);
@@ -1904,7 +2167,9 @@ document.addEventListener('click', async e => {
     case 'close-panel': closePanel(); break;
     case 'set-style': if (prefs.style !== b.dataset.v){ indAt = null; setPref('style', b.dataset.v); } break;
     case 'set-color': setPref('color', b.dataset.v); break;
+    case 'set-custom': if (!parseCustom(prefs.color)){ const c = seedRgb(prefs.color); setPref('color', customKey(c ? rgbHsv(c) : { h: 210, s: .9, v: 1 })); } break;
     case 'set-theme': setPref('theme', b.dataset.v); break;
+    case 'set-lang': setPref('lang', b.dataset.v); break;
     case 'pick-lang': openLangPicker(); break;
     case 'lang-choose': closeDlg(); setPref('lang', b.dataset.v); break;
     case 'dlg-close': closeDlg(); break;
@@ -1912,6 +2177,7 @@ document.addEventListener('click', async e => {
     case 'ob-back': ob.i = Math.max(0, ob.i - 1); ob.dir = -1; renderOnboard(); break;
     case 'ob-every': ob.every = +b.dataset.n; $('#obEvery').value = ob.every; ob.dailyNow = ob.dailyNext = null; syncObEvery(); break;
     case 'ob-mode': ob.mode = b.dataset.mode; ob.dailyNow = ob.dailyNext = null; renderOnboard(); if (ob.mode === 'today') setTimeout(() => { const l = $('#obLeft'); l && l.focus(); }, 50); break;
+    case 'ob-month': ob.startYm = b.dataset.m; ob.dailyNow = ob.dailyNext = null; renderOnboard(); break;
     case 'ob-finish': obFinish(); break;
     case 'copy-backup': {
       const text = JSON.stringify(state);
@@ -1924,8 +2190,6 @@ document.addEventListener('click', async e => {
     case 'erase-yes': checkpoint(t('cp.erased')); state = seed(); save(); closeSheet(); tab = 'today'; render(); openOnboard(); break;
   }
 });
-// Custom colour from the colour picker.
-document.addEventListener('change', e => { if (e.target.id === 'customColor') setPref('color', e.target.value.toLowerCase()); });
 $('#addBtn').addEventListener('click', () => openAddSpend(tab === 'history' && openDay ? openDay : null));
 // Follow the phone's language when "System default" is picked and the phone changes it.
 window.addEventListener('languagechange', () => { if (prefs.lang === 'system') setPref('lang', 'system'); });

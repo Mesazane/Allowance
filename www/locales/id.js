@@ -118,9 +118,6 @@
     'un.newer_one': '1 perubahan yang lebih baru di atasnya juga ikut diurungkan. ', 'un.newer_other': '{n} perubahan yang lebih baru di atasnya juga ikut diurungkan. ',
     'un.again': 'Berubah pikiran? Urungan ini juga muncul di daftar, jadi bisa diurungkan lagi.', 'cp.undid': 'Mengurungkan: {x}', 'toast.back': 'Kembali ke sebelum: {x}',
 
-    // Hanya dipakai aplikasi Android
-    'ap.colors': 'Warna', 'ap.dynamic': 'Warna adaptif', 'ap.dynamicS': 'Mengikuti tema warna perangkat', 'ap.latteS': 'Palet asli Allowance',
-    'ap.glassOld': 'Liquid Glass penuh butuh Android 13 atau lebih baru. HP ini memakai tampilan buram sebagai gantinya.',
     'ob.langT': 'Pilih bahasamu',
     'ob.langL': 'Bisa diubah kapan saja di Atur.',
     'ob.lookLApp': 'Pilih tampilan aplikasinya. Bisa diubah kapan saja di Atur.',
@@ -142,6 +139,10 @@
     'col.blue': 'Biru terang',
     'col.violet': 'Ungu',
     'col.pink': 'Pink terang',
+
+    // Hanya dipakai aplikasi Android
+    'ap.colors': 'Warna', 'ap.dynamic': 'Warna adaptif', 'ap.dynamicS': 'Mengikuti tema warna perangkat', 'ap.latteS': 'Palet asli Allowance',
+    'ap.glassOld': 'Liquid Glass penuh butuh Android 13 atau lebih baru. HP ini memakai tampilan buram sebagai gantinya.',
     'data.introApp': 'Semuanya tersimpan di aplikasi ini di HP ini. Tidak ada yang dikirim ke mana pun, jadi simpan cadangan di catatanmu sesekali.',
     'ord.st': '{n}', 'ord.nd': '{n}', 'ord.rd': '{n}', 'ord.th': '{n}'
   }

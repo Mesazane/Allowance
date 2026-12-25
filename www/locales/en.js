@@ -120,9 +120,6 @@
     'un.newer_one': 'The 1 newer change above it will be undone too. ', 'un.newer_other': 'The {n} newer changes above it will be undone too. ',
     'un.again': 'Changed your mind? This undo shows up in the list too, so you can undo it.', 'cp.undid': 'Undid: {x}', 'toast.back': 'Back to before: {x}',
 
-    // Used by the Android app only
-    'ap.colors': 'Colors', 'ap.dynamic': 'Adaptive colors', 'ap.dynamicS': 'Follows your device\'s color theme', 'ap.latteS': 'The original Allowance palette',
-    'ap.glassOld': 'Full Liquid Glass needs Android 13 or newer. This phone gets a frosted look instead.',
     'ob.langT': 'Choose your language',
     'ob.langL': 'You can change it any time in Setup.',
     'ob.lookLApp': 'Pick how the app looks. You can change this any time in Setup.',
@@ -144,6 +141,10 @@
     'col.blue': 'Bright blue',
     'col.violet': 'Violet',
     'col.pink': 'Hot pink',
+
+    // Used by the Android app only
+    'ap.colors': 'Colors', 'ap.dynamic': 'Adaptive colors', 'ap.dynamicS': 'Follows your device\'s color theme', 'ap.latteS': 'The original Allowance palette',
+    'ap.glassOld': 'Full Liquid Glass needs Android 13 or newer. This phone gets a frosted look instead.',
     'data.introApp': 'Everything stays in this app on this phone. Nothing is sent anywhere, so keep a backup in your notes now and then.',
     'ord.st': '{n}st', 'ord.nd': '{n}nd', 'ord.rd': '{n}rd', 'ord.th': '{n}th'
   }
