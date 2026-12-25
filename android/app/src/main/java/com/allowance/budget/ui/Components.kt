@@ -91,6 +91,35 @@ object AppIcons {
 
 // ---------- surfaces ----------
 
+// What sits on the background has to stand out from it, in every theme. These are shared by all controls:
+// the fill is a step lighter than what's behind it, and the line around it is the scheme's outline.
+
+/** Inside of a control: a field, an option, a button that isn't filled. */
+@Composable
+fun controlFill(): Color {
+    val cs = MaterialTheme.colorScheme
+    return when {
+        !LocalGlass.current -> cs.surfaceContainerHighest.copy(alpha = 0.6f)
+        LocalDark.current -> cs.onSurface.copy(alpha = 0.12f)
+        else -> Color.White.copy(alpha = 0.6f)
+    }
+}
+
+/** Line around a control. */
+@Composable
+fun controlLine(): Color = MaterialTheme.colorScheme.outline
+
+/** Line between rows, and unfilled tracks. */
+@Composable
+fun dividerLine(): Color = MaterialTheme.colorScheme.onSurface.copy(alpha = if (LocalDark.current) 0.18f else 0.16f)
+
+/** Glass colour of a card. */
+@Composable
+fun cardTint(): Color {
+    val cs = MaterialTheme.colorScheme
+    return if (LocalDark.current) cs.surfaceContainerHigh.copy(alpha = 0.72f) else cs.surfaceContainerLowest.copy(alpha = 0.68f)
+}
+
 /** A card: glass over the background in the Liquid Glass style, a Material surface otherwise. */
 @Composable
 fun AppCard(modifier: Modifier = Modifier, padding: Dp = 16.dp, content: @Composable ColumnScope.() -> Unit) {
@@ -98,8 +127,8 @@ fun AppCard(modifier: Modifier = Modifier, padding: Dp = 16.dp, content: @Compos
     val cs = MaterialTheme.colorScheme
     GlassBox(
         backdrop = LocalCardBackdrop.current, radius = if (glass) 24.dp else 20.dp,
-        tint = cs.surfaceContainerLow.copy(alpha = if (LocalDark.current) 0.50f else 0.55f),
-        solid = cs.surfaceContainerLow, modifier = modifier.fillMaxWidth(), blur = 18.dp, refraction = 10.dp,
+        tint = cardTint(), solid = cs.surfaceContainerLow,
+        modifier = modifier.fillMaxWidth().border(1.dp, dividerLine(), RoundedCornerShape(if (glass) 24.dp else 20.dp)), blur = 18.dp, refraction = 10.dp,
     ) {
         Column(Modifier.padding(padding), content = content)
     }
@@ -130,7 +159,7 @@ fun KV(k: String, v: String, vColor: Color = Color.Unspecified, total: Boolean =
         Spacer(Modifier.width(12.dp))
         Text(v, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, color = vColor, textAlign = TextAlign.End)
     }
-    if (divider && !total) HorizontalDivider(color = cs.outlineVariant.copy(alpha = 0.7f))
+    if (divider && !total) HorizontalDivider(color = dividerLine())
 }
 
 @Composable
@@ -152,13 +181,12 @@ fun PrimaryButton(text: String, modifier: Modifier = Modifier, color: Color = Ma
 }
 
 @Composable
-fun GhostButton(text: String, modifier: Modifier = Modifier, small: Boolean = false, color: Color = MaterialTheme.colorScheme.primary, onClick: () -> Unit) {
-    val glass = LocalGlass.current
+fun GhostButton(text: String, modifier: Modifier = Modifier, small: Boolean = false, color: Color = LocalAccentInk.current, onClick: () -> Unit) {
     OutlinedButton(
         onClick = onClick, modifier = modifier.height(if (small) 38.dp else 50.dp), shape = RoundedCornerShape(if (small) 12.dp else 16.dp),
-        border = BorderStroke(1.dp, if (glass) Color.White.copy(alpha = if (LocalDark.current) 0.14f else 0.5f) else MaterialTheme.colorScheme.outlineVariant),
+        border = BorderStroke(1.dp, controlLine()),
         colors = ButtonDefaults.outlinedButtonColors(
-            containerColor = if (glass) MaterialTheme.colorScheme.surface.copy(alpha = 0.35f) else Color.Transparent, contentColor = color,
+            containerColor = if (LocalGlass.current) controlFill() else Color.Transparent, contentColor = color,
         ),
         contentPadding = if (small) androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp) else ButtonDefaults.ContentPadding,
     ) { Text(text, fontWeight = FontWeight.Bold, fontSize = if (small) 13.5.sp else 15.sp) }
@@ -180,15 +208,15 @@ fun Chips(content: @Composable RowScope.() -> Unit) {
 
 @Composable
 fun Chip(text: String, selected: Boolean = false, onClick: () -> Unit) {
-    val glass = LocalGlass.current
     val cs = MaterialTheme.colorScheme
     FilterChip(
         selected = selected, onClick = onClick, label = { Text(text, fontWeight = FontWeight.SemiBold) },
         shape = RoundedCornerShape(99.dp),
         colors = FilterChipDefaults.filterChipColors(
-            containerColor = if (glass) cs.surface.copy(alpha = 0.35f) else Color.Transparent,
+            containerColor = if (LocalGlass.current) controlFill() else Color.Transparent, labelColor = cs.onSurface,
             selectedContainerColor = cs.primary, selectedLabelColor = cs.onPrimary,
         ),
+        border = BorderStroke(1.dp, if (selected) cs.primary else controlLine()),
     )
 }
 
@@ -196,14 +224,23 @@ fun Chip(text: String, selected: Boolean = false, onClick: () -> Unit) {
 @Composable
 fun OptionCard(title: String, sub: String, selected: Boolean, onClick: () -> Unit) {
     val cs = MaterialTheme.colorScheme
-    val border by animateColorAsState(if (selected) cs.primary else cs.outlineVariant, label = "opt")
-    val bg = if (selected) cs.primaryContainer.copy(alpha = if (LocalGlass.current) 0.7f else 1f) else if (LocalGlass.current) cs.surface.copy(alpha = 0.35f) else cs.surfaceContainerLow
-    Column(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(bg).border(1.5.dp, border, RoundedCornerShape(16.dp))
+    val border by animateColorAsState(if (selected) LocalAccentInk.current else controlLine(), label = "opt")
+    val bg = if (selected) cs.primary.copy(alpha = if (LocalDark.current) 0.24f else 0.2f) else controlFill()
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(bg).border(if (selected) 2.dp else 1.dp, border, RoundedCornerShape(16.dp))
             .clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(title, fontWeight = FontWeight.Bold, fontSize = 15.sp)
-        Muted(sub)
+        Column(Modifier.weight(1f)) {
+            Text(title, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+            Muted(sub, color = if (selected) cs.onSurface else cs.onSurfaceVariant)
+        }
+        Spacer(Modifier.width(12.dp))
+        Box(
+            Modifier.size(24.dp).clip(CircleShape)
+                .then(if (selected) Modifier.background(cs.primary) else Modifier.border(1.5.dp, controlLine(), CircleShape)),
+            contentAlignment = Alignment.Center,
+        ) { if (selected) Icon(AppIcons.Check, null, tint = cs.onPrimary, modifier = Modifier.size(14.dp)) }
     }
 }
 
@@ -211,19 +248,17 @@ fun OptionCard(title: String, sub: String, selected: Boolean, onClick: () -> Uni
 @Composable
 fun OptionList(options: List<Triple<String, String?, String?>>, selected: Int, onPick: (Int) -> Unit) {
     val cs = MaterialTheme.colorScheme
-    val glass = LocalGlass.current
     Column(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp))
-            .background(if (glass) cs.surface.copy(alpha = 0.35f) else cs.surfaceContainerHigh),
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(controlFill()).border(1.dp, controlLine(), RoundedCornerShape(20.dp)),
     ) {
         options.forEachIndexed { i, (title, badge, sub) ->
-            if (i > 0) HorizontalDivider(color = cs.outlineVariant.copy(alpha = 0.6f))
+            if (i > 0) HorizontalDivider(color = dividerLine())
             val on = i == selected
             val s by animateFloatAsState(if (on) 1f else 0.4f, spring(dampingRatio = 0.5f), label = "ck")
             Row(Modifier.fillMaxWidth().clickable { onPick(i) }.padding(horizontal = 18.dp, vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(title, fontSize = 17.sp, fontWeight = FontWeight.Medium, color = if (on) cs.primary else cs.onSurface)
+                        Text(title, fontSize = 17.sp, fontWeight = FontWeight.Medium, color = if (on) LocalAccentInk.current else cs.onSurface)
                         if (badge != null) { Spacer(Modifier.width(10.dp)); Pill(badge, cs.primaryContainer, cs.onPrimaryContainer) }
                     }
                     if (sub != null) Muted(sub)
@@ -243,7 +278,6 @@ fun OptionList(options: List<Triple<String, String?, String?>>, selected: Int, o
 @Composable
 fun MoneyField(label: String, input: MoneyInput, hint: String? = null, modifier: Modifier = Modifier) {
     val cs = MaterialTheme.colorScheme
-    val glass = LocalGlass.current
     val focus = LocalFocusManager.current
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(label, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
@@ -263,9 +297,9 @@ fun MoneyField(label: String, input: MoneyInput, hint: String? = null, modifier:
             isError = input.error != null,
             shape = RoundedCornerShape(14.dp),
             colors = OutlinedTextFieldDefaults.colors(
-                unfocusedContainerColor = if (glass) cs.surface.copy(alpha = 0.4f) else cs.surfaceContainerHighest.copy(alpha = 0.6f),
-                focusedContainerColor = if (glass) cs.surface.copy(alpha = 0.55f) else cs.surfaceContainerHighest.copy(alpha = 0.6f),
-                unfocusedBorderColor = cs.outlineVariant,
+                unfocusedContainerColor = controlFill(),
+                focusedContainerColor = controlFill(), errorContainerColor = controlFill(), focusedBorderColor = LocalAccentInk.current, cursorColor = LocalAccentInk.current,
+                unfocusedBorderColor = controlLine(),
             ),
             modifier = Modifier.fillMaxWidth(),
         )
@@ -298,7 +332,6 @@ private object ThousandsDots : VisualTransformation {
 
 @Composable
 fun TextInput(label: String, value: String, onChange: (String) -> Unit, placeholder: String = "", modifier: Modifier = Modifier, number: Boolean = false, singleLine: Boolean = true, minLines: Int = 1, mono: Boolean = false) {
-    val glass = LocalGlass.current
     val cs = MaterialTheme.colorScheme
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         if (label.isNotEmpty()) Text(label, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
@@ -309,9 +342,9 @@ fun TextInput(label: String, value: String, onChange: (String) -> Unit, placehol
             textStyle = if (mono) TextStyle(fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace, fontSize = 12.sp) else TextStyle(fontSize = 16.sp),
             keyboardOptions = if (number) KeyboardOptions(keyboardType = KeyboardType.Number) else KeyboardOptions.Default,
             colors = OutlinedTextFieldDefaults.colors(
-                unfocusedContainerColor = if (glass) cs.surface.copy(alpha = 0.4f) else cs.surfaceContainerHighest.copy(alpha = 0.6f),
-                focusedContainerColor = if (glass) cs.surface.copy(alpha = 0.55f) else cs.surfaceContainerHighest.copy(alpha = 0.6f),
-                unfocusedBorderColor = cs.outlineVariant,
+                unfocusedContainerColor = controlFill(),
+                focusedContainerColor = controlFill(), errorContainerColor = controlFill(), focusedBorderColor = LocalAccentInk.current, cursorColor = LocalAccentInk.current,
+                unfocusedBorderColor = controlLine(),
             ),
             modifier = Modifier.fillMaxWidth(),
         )
@@ -321,15 +354,13 @@ fun TextInput(label: String, value: String, onChange: (String) -> Unit, placehol
 /** A tappable field that shows a value and opens something (a date picker, a dialog) when tapped. */
 @Composable
 fun PickField(label: String, value: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    val cs = MaterialTheme.colorScheme
-    val glass = LocalGlass.current
     val shape = RoundedCornerShape(14.dp)
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(label, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
         Box(
             Modifier.fillMaxWidth().clip(shape)
-                .background(if (glass) cs.surface.copy(alpha = 0.4f) else cs.surfaceContainerHighest.copy(alpha = 0.6f))
-                .border(1.dp, cs.outlineVariant, shape).clickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 15.dp),
+                .background(controlFill())
+                .border(1.dp, controlLine(), shape).clickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 15.dp),
         ) { Text(value, fontSize = 16.sp) }
     }
 }

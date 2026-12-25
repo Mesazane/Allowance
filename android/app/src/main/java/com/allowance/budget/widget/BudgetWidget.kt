@@ -84,8 +84,8 @@ abstract class BudgetWidget : AppWidgetProvider() {
          * The widget's colours in one mode, from the same colour scheme as the app (Setup > Appearance > Colors):
          * Adaptive colors (Material You), a colour theme, or a custom colour.
          */
-        private class Palette(val night: Boolean, scheme: ColorScheme) {
-            val bg = scheme.surfaceContainerLow.toArgb()
+        private class Palette(val night: Boolean, scheme: ColorScheme, black: Boolean) {
+            val bg = (if (black) scheme.surface else scheme.surfaceContainerLow).toArgb()
             val ink = scheme.onSurface.toArgb()
             val muted = scheme.onSurfaceVariant.toArgb()
             val line = scheme.surfaceVariant.toArgb()
@@ -130,6 +130,7 @@ abstract class BudgetWidget : AppWidgetProvider() {
 
             // Same numbers as the Today screen (ui/Screens.kt TodayScreen).
             var st: Money? = null
+            val waiting = state.start.take(7) > td.take(7) // starts in a later month
             var ring = 0f
             var mRing = 0f
             val mOver = s != null && s.leftInMonth < 0
@@ -139,7 +140,7 @@ abstract class BudgetWidget : AppWidgetProvider() {
                 st = if (s.accDays == 0) Money.Safe else moneyState(s.available, s.daily, pot)
                 ring = if (st == Money.Debt) (if (s.daily > 0) min(1f, -s.available.toFloat() / s.daily) else 1f)
                 else if (pot > 0) s.available.toFloat() / pot else 0f
-                mRing = if (s.leftInMonth < 0) 1f else if (s.finalBudget > 0) s.leftInMonth.toFloat() / s.finalBudget else 0f
+                mRing = if (waiting) 0f else if (s.leftInMonth < 0) 1f else if (s.finalBudget > 0) s.leftInMonth.toFloat() / s.finalBudget else 0f
             }
             val label = when (st) {
                 Money.Debt -> t.s(R.string.st_debt)
@@ -151,9 +152,10 @@ abstract class BudgetWidget : AppWidgetProvider() {
             // A light and a dark version, which Android swaps by itself when the phone's mode changes.
             // With Theme set to Light or Dark in the app, both are that one, like the app.
             val colors = store.colors
-            val forced = when (store.theme) { "light" -> false; "dark" -> true; else -> null }
-            val dayP = (forced ?: false).let { Palette(it, appColorScheme(appCtx, colors, it)) }
-            val nightP = (forced ?: true).let { Palette(it, appColorScheme(appCtx, colors, it)) }
+            val forced = when (store.theme) { "light" -> false; "dark", "black" -> true; else -> null }
+            val black = store.theme == "black"
+            val dayP = (forced ?: false).let { Palette(it, appColorScheme(appCtx, colors, it, black), black) }
+            val nightP = (forced ?: true).let { Palette(it, appColorScheme(appCtx, colors, it, black), black) }
             val day = dayP.look(st)
             val dark = nightP.look(st)
             val debt = st == Money.Debt
@@ -161,6 +163,7 @@ abstract class BudgetWidget : AppWidgetProvider() {
             val month = when {
                 s == null -> t.s(R.string.widget_openHint)
                 mOver -> t.s(R.string.legend_monthOver, "x" to rp(-s.leftInMonth))
+                waiting -> t.s(R.string.today_notStarted, "date" to t.fullDate(state.start))
                 else -> t.s(R.string.widget_monthLeft, "x" to rp(s.leftInMonth))
             }
 

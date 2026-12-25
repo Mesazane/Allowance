@@ -1,6 +1,8 @@
 package com.allowance.budget
 
 import android.content.Intent
+import android.graphics.Color
+import android.graphics.drawable.ColorDrawable
 import android.os.Bundle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -17,9 +19,11 @@ class MainActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         // Light / dark / follow the phone, from Setup > Appearance > Theme.
-        AppCompatDelegate.setDefaultNightMode(nightMode(Store(this).theme))
+        val theme = Store(this).theme
+        AppCompatDelegate.setDefaultNightMode(nightMode(theme))
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
+        if (theme == "black") window.setBackgroundDrawable(ColorDrawable(Color.BLACK))
         setContent { AllowanceApp(vm) }
         // Only a fresh start: after a rotation or theme change the sheet is already open (or was closed on purpose).
         if (savedInstanceState == null) openLink(intent)

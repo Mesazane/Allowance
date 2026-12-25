@@ -36,12 +36,12 @@ class Store(ctx: Context) {
         get() = sp.getString("style", null) ?: if (Build.VERSION.SDK_INT >= 31) "glass" else "material"
         set(v) { sp.edit().putString("style", v).apply() }
 
-    /** "system" (follow the phone), "light" or "dark". */
+    /** "system" (follow the phone), "light", "dark" or "black" (dark with a pure black background). */
     var theme: String
         get() = sp.getString("theme", null) ?: "system"
         set(v) { sp.edit().putString("theme", v).apply() }
 
-    /** "dynamic" (wallpaper colours, Android 12+) or "latte". */
+    /** "dynamic" (wallpaper colours, Android 12+), a colour theme's name, or a custom colour (ui/Theme.kt). */
     var colors: String
         get() = sp.getString("colors", null) ?: if (Build.VERSION.SDK_INT >= 31) "dynamic" else "latte"
         set(v) { sp.edit().putString("colors", v).apply() }
@@ -50,6 +50,6 @@ class Store(ctx: Context) {
 /** The AppCompat night mode for a theme setting. */
 fun nightMode(theme: String) = when (theme) {
     "light" -> AppCompatDelegate.MODE_NIGHT_NO
-    "dark" -> AppCompatDelegate.MODE_NIGHT_YES
+    "dark", "black" -> AppCompatDelegate.MODE_NIGHT_YES
     else -> AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM
 }

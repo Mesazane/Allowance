@@ -69,20 +69,18 @@ private fun close(vm: AppVM) { vm.sheet = null }
 private fun KindSwitch(kind: String, onPick: (String) -> Unit) {
     val t = LocalTxt.current
     val cs = MaterialTheme.colorScheme
-    val glass = LocalGlass.current
     Row(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
-            .background(if (glass) cs.surface.copy(alpha = 0.35f) else cs.surfaceContainerHighest.copy(alpha = 0.7f)).padding(4.dp),
+            .background(controlFill()).border(1.dp, controlLine(), RoundedCornerShape(14.dp)).padding(4.dp),
     ) {
         listOf("spend" to R.string.add_spending, "in" to R.string.add_moneyIn).forEach { (k, label) ->
             val on = kind == k
             Box(
                 Modifier.weight(1f).clip(RoundedCornerShape(11.dp))
-                    .background(if (on) (if (glass) cs.surface.copy(alpha = 0.8f) else cs.surfaceContainerLowest) else Color.Transparent)
-                    .then(if (on && glass) Modifier.border(1.dp, Color.White.copy(alpha = if (LocalDark.current) 0.15f else 0.7f), RoundedCornerShape(11.dp)) else Modifier)
+                    .background(if (on) cs.primary else Color.Transparent)
                     .clickable { onPick(k) }.padding(vertical = 10.dp),
                 contentAlignment = Alignment.Center,
-            ) { Text(t.s(label), fontWeight = FontWeight.Bold, color = if (on) cs.onSurface else cs.onSurfaceVariant) }
+            ) { Text(t.s(label), fontWeight = FontWeight.Bold, color = if (on) cs.onPrimary else cs.onSurfaceVariant) }
         }
     }
 }
@@ -211,7 +209,7 @@ private fun RecSheet(vm: AppVM, s: Sheet.Rec) {
             Text(t.s(R.string.recs_first), fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
             Row(
                 Modifier.fillMaxWidth().height(56.dp).clip(RoundedCornerShape(14.dp))
-                    .background(if (LocalGlass.current) cs.surface.copy(alpha = 0.4f) else cs.surfaceContainerHighest.copy(alpha = 0.6f)),
+                    .background(controlFill()).border(1.dp, controlLine(), RoundedCornerShape(14.dp)),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Box(Modifier.size(40.dp, 56.dp).clickable { start = idxYm(ymIdx(start) - 1) }, contentAlignment = Alignment.Center) { Icon(AppIcons.Left, null, Modifier.size(18.dp)) }

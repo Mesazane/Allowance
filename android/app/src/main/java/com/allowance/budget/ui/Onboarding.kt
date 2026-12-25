@@ -55,12 +55,14 @@ import com.allowance.budget.R
 import com.allowance.budget.REC_PRESETS
 import com.allowance.budget.Sheet
 import com.allowance.budget.dayOf
+import com.allowance.budget.idxYm
 import com.allowance.budget.isSpread
 import com.allowance.budget.nextYm
 import com.allowance.budget.perMonth
 import com.allowance.budget.presetName
 import com.allowance.budget.rp
 import com.allowance.budget.summary
+import com.allowance.budget.ymIdx
 
 @Composable
 fun Onboarding(vm: AppVM, o: Ob) {
@@ -71,14 +73,14 @@ fun Onboarding(vm: AppVM, o: Ob) {
     Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().imePadding().padding(horizontal = 20.dp, vertical = 12.dp)) {
         Row(Modifier.fillMaxWidth().height(44.dp), verticalAlignment = Alignment.CenterVertically) {
             if (i > 0) Text(
-                t.s(R.string.ob_back), color = cs.primary, fontWeight = FontWeight.Bold,
+                t.s(R.string.ob_back), color = LocalAccentInk.current, fontWeight = FontWeight.Bold,
                 modifier = Modifier.clip(CircleShape).clickable { vm.obBack() }.padding(vertical = 8.dp, horizontal = 4.dp),
             )
             Spacer(Modifier.weight(1f))
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 steps.indices.forEach { j ->
                     val w by animateDpAsState(if (j == i) 22.dp else 8.dp, label = "dot")
-                    Box(Modifier.size(w, 8.dp).clip(CircleShape).background(if (j == i) cs.primary else cs.outlineVariant))
+                    Box(Modifier.size(w, 8.dp).clip(CircleShape).background(if (j == i) cs.primary else dividerLine()))
                 }
             }
         }
@@ -119,8 +121,17 @@ private fun ObStep(vm: AppVM, o: Ob, key: String) {
     val ym = vm.today.take(7)
     val next = nextYm(ym)
     val curM = t.month(ym)
+    val day = dayOf(vm.today)
     val nextM = t.month(next)
     when (key) {
+        "lang" -> {
+            Title(t.s(R.string.ob_langT))
+            Muted(t.s(R.string.ob_langL), size = 15)
+            OptionList(
+                LANG_OPTIONS.map { Triple(if (it == null) t.s(R.string.ap_system) else langName(it), null, if (it == null) langName(phoneLang()) else null) },
+                LANG_OPTIONS.indexOfFirst { sameLang(it, currentLang()) }.coerceAtLeast(0),
+            ) { changeLang(LANG_OPTIONS[it]) }
+        }
         "welcome" -> {
             Mark()
             Title("Allowance.")
@@ -135,8 +146,8 @@ private fun ObStep(vm: AppVM, o: Ob, key: String) {
         }
         "look" -> {
             Title(t.s(R.string.ob_lookT))
-            Muted(t.s(R.string.ob_lookL), size = 15)
-            Appearance(vm)
+            Muted(t.s(R.string.ob_lookLApp), size = 15)
+            Appearance(vm, language = false)
         }
         "budget" -> {
             Title(t.s(R.string.ob_budgetT))
@@ -144,7 +155,7 @@ private fun ObStep(vm: AppVM, o: Ob, key: String) {
             MoneyField(t.s(R.string.amount), o.amount)
             EveryPicker(t, o.every, o.every.toString(), { o.every = it }) { txt -> txt.toIntOrNull()?.let { o.every = it.coerceIn(1, 60) } }
             val a = o.amount.value ?: 0
-            if (a > 0) Text(t.perMonthText(a, o.every), color = cs.primary, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+            if (a > 0) Text(t.perMonthText(a, o.every), color = LocalAccentInk.current, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
         }
         "recurring" -> {
             Title(t.s(R.string.ob_recT))
@@ -152,7 +163,7 @@ private fun ObStep(vm: AppVM, o: Ob, key: String) {
             AppCard(padding = 14.dp) {
                 if (vm.state.recurring.isEmpty()) Muted(t.s(R.string.ob_none), Modifier.padding(vertical = 8.dp), size = 14)
                 vm.state.recurring.forEachIndexed { idx, r ->
-                    if (idx > 0) HorizontalDivider(color = cs.outlineVariant.copy(alpha = 0.6f))
+                    if (idx > 0) HorizontalDivider(color = dividerLine())
                     Row(Modifier.fillMaxWidth().clickable { vm.sheet = Sheet.Rec(r.id, null) }.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text(r.name, fontWeight = FontWeight.SemiBold)
@@ -171,11 +182,18 @@ private fun ObStep(vm: AppVM, o: Ob, key: String) {
             }
         }
         "start" -> {
-            Title(t.s(R.string.ob_startT))
-            Muted(t.s(R.string.ob_startL, "d" to t.ord(dayOf(vm.today)), "m" to curM), size = 15)
-            OptionCard(t.s(R.string.ob_fromToday), t.s(R.string.ob_fromTodayS, "m" to curM), o.mode == "today") { o.mode = "today" }
-            OptionCard(t.s(R.string.ob_fromFirst, "date" to t.firstOf(ym)), t.s(R.string.ob_fromFirstS), o.mode == "first") { o.mode = "first" }
-            if (o.mode == "today") {
+            Title(t.s(R.string.ob_whenT))
+            if (day > 1) Muted(t.s(R.string.ob_startL, "d" to t.ord(day), "m" to curM), size = 15)
+            if (day > 1) OptionCard(t.s(R.string.ob_fromToday), t.s(R.string.ob_fromTodayS, "m" to curM), o.mode == "today") { o.mode = "today" }
+            OptionCard(t.s(R.string.ob_fromFirst, "date" to t.firstOf(ym)), t.s(if (day > 1) R.string.ob_fromFirstS else R.string.ob_fromFirstNow), o.mode == "first") { o.mode = "first" }
+            OptionCard(t.s(R.string.ob_later), t.s(R.string.ob_laterS), o.mode == "later") { o.mode = "later" }
+            if (o.mode == "later") {
+                Text(t.s(R.string.ob_laterQ), fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                val picked = vm.obYm(o)
+                Chips { (1..12).map { idxYm(ymIdx(ym) + it) }.forEach { m -> Chip(t.shortMonth(m), m == picked) { o.startYm = m } } }
+                Muted(t.s(R.string.ob_laterHint, "date" to t.fullDate("$picked-01")))
+            }
+            if (vm.obMidd(o)) {
                 MoneyField(t.s(R.string.ob_leftQ, "m" to curM), o.left, t.s(R.string.ob_leftHint, "n" to nextM, "date" to t.firstOf(next)))
             }
         }
@@ -183,7 +201,7 @@ private fun ObStep(vm: AppVM, o: Ob, key: String) {
             Title(t.s(R.string.ob_dailyT))
             Muted(t.s(R.string.ob_dailyL), size = 15)
             val tmp = vm.obTemp(o)
-            val sNow = summary(tmp, ym, dayOf(vm.today))
+            val sNow = summary(tmp, vm.obYm(o), day)
             val sNext = summary(tmp, next, 1)
             val err = LocalStateColors.current.debt.ink
             if (vm.obMidd(o)) {
@@ -191,6 +209,7 @@ private fun ObStep(vm: AppVM, o: Ob, key: String) {
                 MoneyField(t.s(R.string.ob_from, "date" to t.firstOf(next)), o.dailyNext, t.s(R.string.ob_calc, "m" to rp(sNext.monthly), "r" to rp(sNext.recTotal), "d" to sNext.days))
                 if (sNext.finalBudget <= 0) Muted(t.s(R.string.ob_tooMuch), color = err)
             } else {
+                if (o.mode == "later" && vm.obFirstMonth()) Muted(t.s(R.string.ob_laterHint, "date" to t.fullDate(tmp.start)), size = 14)
                 MoneyField(t.s(R.string.ob_perDay), o.dailyNow, t.s(R.string.ob_calc, "m" to rp(sNow.monthly), "r" to rp(sNow.recTotal), "d" to sNow.days))
                 if (sNow.finalBudget <= 0) Muted(t.s(R.string.ob_tooMuch), color = err)
             }

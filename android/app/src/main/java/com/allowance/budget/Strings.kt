@@ -46,6 +46,7 @@ class Txt(val ctx: Context) {
         .replaceFirstChar { it.titlecase(locale) }
 
     fun monthName(ym: String) = month(ym) + " " + ym.take(4)
+    fun fullDate(date: String) = "${dayOf(date)} ${monthName(date.take(7))}"
     fun shortMonth(ym: String) = month(ym).take(3) + " " + ym.take(4)
     fun firstOf(ym: String) = s(R.string.date_first, "m" to month(ym))
     fun weekday(date: LocalDate): String = date.dayOfWeek.getDisplayName(TextStyle.SHORT, locale).replaceFirstChar { it.titlecase(locale) }

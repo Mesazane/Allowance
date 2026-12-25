@@ -14,6 +14,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -94,16 +95,21 @@ fun TodayScreen(vm: AppVM) {
     val todaysIn = vm.state.extra.filter { it.date == td }
     val spentToday = todays.sumOf { it.amount }
     val notStarted = s.accDays == 0
+    // Set up to start in a later month: the month card shows that first month, and there's nothing to spend from yet.
+    val startYm = vm.state.start.take(7)
+    val waiting = startYm > ym
+    val m = if (waiting) summary(vm.state, startYm, 0) else s
+    val daily = if (notStarted) 0 else s.daily
     val pot = s.available + spentToday
     val st = if (notStarted) Money.Safe else moneyState(s.available, s.daily, pot)
-    val todayLeft = s.daily + s.todayExtra - spentToday
+    val todayLeft = daily + s.todayExtra - spentToday
     // Outer ring: share of today's money still left (full each morning). In debt: how much of tomorrow is used.
     val ring = if (st == Money.Debt) (if (s.daily > 0) min(1f, -s.available.toFloat() / s.daily) else 1f) else if (pot > 0) s.available.toFloat() / pot else 0f
     // Inner ring: share of the month's budget still left.
-    val monthRing = if (s.leftInMonth < 0) 1f else if (s.finalBudget > 0) s.leftInMonth.toFloat() / s.finalBudget else 0f
+    val monthRing = if (waiting) 0f else if (s.leftInMonth < 0) 1f else if (s.finalBudget > 0) s.leftInMonth.toFloat() / s.finalBudget else 0f
     val colors = sc.of(st)
     val sub = when {
-        notStarted -> t.s(R.string.today_notStarted, "date" to vm.state.start)
+        notStarted -> t.s(R.string.today_notStarted, "date" to t.fullDate(vm.state.start))
         st == Money.Debt -> t.s(R.string.today_subDebt, "over" to rp(-s.available), "daily" to rp(s.daily), "left" to rp(s.available + s.daily))
         st == Money.Danger -> t.s(R.string.today_subDanger, "pot" to rp(pot), "daily" to rp(s.daily))
         else -> t.s(R.string.today_subSafe, "avail" to rp(s.available), "pot" to rp(pot), "daily" to rp(s.daily))
@@ -112,7 +118,7 @@ fun TodayScreen(vm: AppVM) {
         AppCard(padding = 18.dp) {
             Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Gauge(vm, ring, monthRing, s.leftInMonth < 0, st, s.available)
-                Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (!waiting) Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
                     LegendDot(colors.fill, t.s(R.string.legend_today))
                     LegendDot(
                         if (s.leftInMonth < 0) sc.debt.fill else cs.primary,
@@ -125,7 +131,7 @@ fun TodayScreen(vm: AppVM) {
         }
         AppCard {
             CardTitle(t.s(R.string.today_title))
-            KV(t.s(R.string.today_budget), rp(s.daily))
+            KV(t.s(R.string.today_budget), rp(daily))
             if (s.todayExtra > 0) KV(t.s(R.string.today_extra), "+" + rp(s.todayExtra), sc.safe.ink)
             KV(t.s(R.string.today_spent), rp(spentToday), divider = false)
             KV(t.s(R.string.today_own), rp(todayLeft), if (todayLeft < 0) sc.debt.ink else sc.safe.ink, total = true)
@@ -135,20 +141,20 @@ fun TodayScreen(vm: AppVM) {
             todaysIn.forEach { ExtraItem(vm, it) }
         }
         AppCard {
-            CardTitle(t.monthName(ym))
-            if (s.midStart) {
-                KV(t.s(R.string.m_leftWhenStarted, "d" to t.ord(s.firstDay ?: 1)), rp(s.monthly))
-                KV(t.s(R.string.m_recurring), t.s(R.string.m_from, "m" to t.month(nextYm(ym))), cs.onSurfaceVariant)
+            CardTitle(t.monthName(m.ym))
+            if (m.midStart) {
+                KV(t.s(R.string.m_leftWhenStarted, "d" to t.ord(m.firstDay ?: 1)), rp(m.monthly))
+                KV(t.s(R.string.m_recurring), t.s(R.string.m_from, "m" to t.month(nextYm(m.ym))), cs.onSurfaceVariant)
             } else {
-                KV(t.s(R.string.m_budget), rp(s.monthly), sub = if (s.every > 1) t.s(R.string.m_split, "a" to rp(s.amount ?: 0), "n" to s.every) else null)
-                KV(t.s(R.string.m_recurring), if (s.recTotal > 0) "−" + rp(s.recTotal) else rp(0))
+                KV(t.s(R.string.m_budget), rp(m.monthly), sub = if (m.every > 1) t.s(R.string.m_split, "a" to rp(m.amount ?: 0), "n" to m.every) else null)
+                KV(t.s(R.string.m_recurring), if (m.recTotal > 0) "−" + rp(m.recTotal) else rp(0))
             }
-            if (s.extraTotal > 0) KV(t.s(R.string.m_extra), "+" + rp(s.extraTotal), sc.safe.ink, divider = false)
-            KV(t.s(R.string.m_final), rp(s.finalBudget), if (s.finalBudget < 0) sc.debt.ink else Color.Unspecified, total = true)
-            KV(t.s(R.string.m_spent), rp(s.spentMonth))
-            KV(t.s(R.string.m_left), rp(s.leftInMonth), if (s.leftInMonth < 0) sc.debt.ink else sc.safe.ink)
-            KV(t.s(R.string.m_daily), rp(s.daily))
-            KV(t.s(R.string.m_recommended), rp(s.recommended), divider = false)
+            if (m.extraTotal > 0) KV(t.s(R.string.m_extra), "+" + rp(m.extraTotal), sc.safe.ink, divider = false)
+            KV(t.s(R.string.m_final), rp(m.finalBudget), if (m.finalBudget < 0) sc.debt.ink else Color.Unspecified, total = true)
+            KV(t.s(R.string.m_spent), rp(m.spentMonth))
+            KV(t.s(R.string.m_left), rp(m.leftInMonth), if (m.leftInMonth < 0) sc.debt.ink else sc.safe.ink)
+            KV(t.s(R.string.m_daily), rp(m.daily))
+            KV(t.s(R.string.m_recommended), rp(m.recommended), divider = false)
         }
     }
 }
@@ -187,6 +193,7 @@ private fun Gauge(vm: AppVM, ring: Float, month: Float, monthOver: Boolean, st: 
     }
     val shown = current()
     val debtFill = LocalStateColors.current.debt.fill
+    val line = dividerLine()
     val track by animateColorAsState(c.soft, tween(400), label = "track")
     val fill by animateColorAsState(c.fill, tween(400), label = "fill")
     val text = rp(shown)
@@ -205,7 +212,7 @@ private fun Gauge(vm: AppVM, ring: Float, month: Float, monthOver: Boolean, st: 
             }
             drawCircle(track, r1, style = Stroke(sw1))
             if (outer.value > 0.001f) arc(r1, sw1, fill, 360f * outer.value)
-            drawCircle(cs.outlineVariant, r2, style = Stroke(sw2))
+            drawCircle(line, r2, style = Stroke(sw2))
             if (inner.value > 0.001f) arc(r2, sw2, if (monthOver) debtFill else cs.primary, 360f * inner.value)
         }
         Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(horizontal = 28.dp)) {
@@ -249,7 +256,7 @@ private fun ItemRow(title: String, sub: String?, amount: String, amountColor: Co
     val enter = remember { Animatable(if (isNew) 0f else 1f) }
     LaunchedEffect(Unit) { enter.animateTo(1f, tween(450, easing = EaseOut)) }
     Column(Modifier.graphicsLayer { alpha = enter.value; translationX = (1f - enter.value) * -36f }) {
-        HorizontalDivider(color = cs.outlineVariant.copy(alpha = 0.6f))
+        HorizontalDivider(color = dividerLine())
         Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(title, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
@@ -268,7 +275,7 @@ fun RecurringScreen(vm: AppVM) {
     val t = LocalTxt.current
     val cs = MaterialTheme.colorScheme
     val sc = LocalStateColors.current
-    val ym = vm.today.take(7)
+    val ym = maxOf(vm.today.take(7), vm.state.start.take(7)) // starting in a later month: show that one
     val s = summary(vm.state, ym, 1)
     val items = vm.state.recurring.sortedBy { it.name.lowercase() }
     val avg = vm.state.recurring.filter { it.active }.sumOf { it.amount.toDouble() / it.every }.roundToLong()
@@ -283,7 +290,7 @@ fun RecurringScreen(vm: AppVM) {
         AppCard {
             if (items.isEmpty()) Muted(t.s(R.string.rec_empty), size = 14)
             items.forEachIndexed { i, r ->
-                if (i > 0) HorizontalDivider(color = cs.outlineVariant.copy(alpha = 0.6f))
+                if (i > 0) HorizontalDivider(color = dividerLine())
                 val due = dueIn(r, ym) && !s.midStart
                 val whenYm = t.shortMonth(if (due) ym else nextDueAfter(r, ym))
                 val detail = if (isSpread(r)) t.s(R.string.rec_detailSpread, "every" to t.everyLabel(r.every), "per" to rp(perMonth(r)), "when" to whenYm)
@@ -333,7 +340,7 @@ fun HistoryScreen(vm: AppVM) {
                 MonthButton(AppIcons.Right, t.s(R.string.hist_next), ym < curYm) { vm.histYm = idxYm(ymIdx(ym) + 1); vm.openDay = null }
             }
             Gap(10.dp)
-            KV(t.s(R.string.hist_final), rp(s.finalBudget))
+            KV(t.s(R.string.hist_final), rp(if (s.firstDay == null) s.extraTotal else s.finalBudget))
             KV(t.s(R.string.hist_spentM), rp(s.spentMonth))
             if (s.extraTotal > 0) KV(t.s(R.string.m_extra), "+" + rp(s.extraTotal), sc.safe.ink)
             KV(if (isCur) t.s(R.string.hist_givenSoFar) else t.s(R.string.hist_givenTotal), rp(s.accrued), divider = false)
@@ -362,17 +369,17 @@ fun HistoryScreen(vm: AppVM) {
             }
             if (rows.isEmpty()) Muted(t.s(R.string.hist_nothing), size = 14)
             rows.asReversed().forEachIndexed { i, r ->
-                if (i > 0) HorizontalDivider(color = cs.outlineVariant.copy(alpha = 0.6f))
+                if (i > 0) HorizontalDivider(color = dividerLine())
                 val open = vm.openDay == r.ds
                 Row(Modifier.fillMaxWidth().clickable { vm.openDay = if (open) null else r.ds }.padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.width(52.dp)) {
-                        Text("${r.d}", fontWeight = FontWeight.Bold, color = if (isCur && r.d == today) cs.primary else cs.onSurface)
+                        Text("${r.d}", fontWeight = FontWeight.Bold, color = if (isCur && r.d == today) LocalAccentInk.current else cs.onSurface)
                         Muted(t.weekday(LocalDate.parse(r.ds)), size = 11)
                     }
                     Column(Modifier.weight(1f)) {
                         Muted((if (r.spent > 0) t.s(R.string.hist_spent, "x" to rp(r.spent)) else t.s(R.string.hist_none)) + if (r.tracked) "" else t.s(R.string.hist_before))
                         val w = if (r.give > 0) min(1f, r.spent.toFloat() / r.give) else if (r.spent > 0) 1f else 0f
-                        Box(Modifier.padding(top = 5.dp).widthIn(max = 180.dp).fillMaxWidth().height(4.dp).clip(CircleShape).background(cs.outlineVariant)) {
+                        Box(Modifier.padding(top = 5.dp).widthIn(max = 180.dp).fillMaxWidth().height(4.dp).clip(CircleShape).background(dividerLine())) {
                             Box(Modifier.fillMaxWidth(w).height(4.dp).background(if (r.spent > r.give) sc.debt.fill else sc.safe.fill))
                         }
                     }
@@ -398,7 +405,7 @@ fun HistoryScreen(vm: AppVM) {
 private fun MonthButton(icon: androidx.compose.ui.graphics.vector.ImageVector, desc: String, enabled: Boolean, onClick: () -> Unit) {
     val cs = MaterialTheme.colorScheme
     Box(
-        Modifier.size(42.dp).clip(RoundedCornerShape(12.dp)).background(cs.surface.copy(alpha = if (LocalGlass.current) 0.4f else 0.8f))
+        Modifier.size(42.dp).clip(RoundedCornerShape(12.dp)).background(controlFill()).border(1.dp, controlLine(), RoundedCornerShape(12.dp))
             .then(if (enabled) Modifier.clickable(onClick = onClick) else Modifier),
         contentAlignment = Alignment.Center,
     ) { Icon(icon, desc, Modifier.size(20.dp), tint = cs.onSurface.copy(alpha = if (enabled) 1f else 0.3f)) }

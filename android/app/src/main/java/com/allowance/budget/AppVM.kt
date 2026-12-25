@@ -39,12 +39,14 @@ val REC_PRESETS = listOf(
 fun Txt.presetName(p: Preset) = p.nameRes?.let { s(it) } ?: p.name!!
 
 /** First-time setup, step by step. */
-class Ob(i: Int, amount: Long?, every: Int, mode: String, left: Long?) {
+class Ob(i: Int, amount: Long?, every: Int, mode: String, left: Long?, startYm: String) {
     var i by mutableIntStateOf(i)
     var dir by mutableIntStateOf(1)
     val amount = MoneyInput(amount)
     var every by mutableIntStateOf(every)
+    /** When to start: "today", "first" (the 1st of this month) or "later" (the 1st of [startYm]). */
     var mode by mutableStateOf(mode)
+    var startYm by mutableStateOf(startYm)
     val left = MoneyInput(left)
     val dailyNow = MoneyInput(null)
     val dailyNext = MoneyInput(null)
@@ -101,9 +103,9 @@ class AppVM(app: Application) : AndroidViewModel(app) {
     }
 
     fun changeStyle(v: String) { style = v; store.style = v }
-    fun changeColors(v: String) { colors = v; store.colors = v; BudgetWidget.updateAll(getApplication()) }
+    fun changeColors(v: String) { if (v == colors) return; colors = v; store.colors = v; BudgetWidget.updateAll(getApplication()) }
 
-    /** Light, dark or follow the phone. Android redraws the screen in the new mode (the data stays put). */
+    /** Light, dark, full black or follow the phone. Android redraws the screen in the new mode (the data stays put). */
     fun changeTheme(v: String) {
         theme = v; store.theme = v
         BudgetWidget.updateAll(getApplication())
@@ -174,7 +176,7 @@ class AppVM(app: Application) : AndroidViewModel(app) {
 
     /** Setup screen "Save". */
     fun saveBudget(amount: Long, every: Int, daily: Long, dailyNext: Long?, start: String?, startLeft: Long?, firstMonthEdited: Boolean) {
-        val ym = today.take(7)
+        val ym = maxOf(today.take(7), state.start.take(7)) // the first month, when that's still ahead
         val next = nextYm(ym)
         val wasMid = summary(state, ym, 1).midStart
         commit(txt.s(R.string.cp_budget)) { s0 ->
@@ -235,12 +237,13 @@ class AppVM(app: Application) : AndroidViewModel(app) {
             t.s(R.string.n_planB, "d" to rp(s.daily), "t" to rp(s.plannedTotal), "o" to rp(s.plannedTotal - s.finalBudget), "r" to rp(s.recommended)),
             NoteAction(t.s(R.string.n_change), "go-setup"),
         )
-        if (!s.midStart && s.recs.isNotEmpty()) {
+        val waiting = state.start.take(7) > ym // starts in a later month: nothing is taken out yet
+        if (!waiting && !s.midStart && s.recs.isNotEmpty()) {
             val parts = s.recs.joinToString(", ") { it.r.name + " " + rp(it.charge) + if (isSpread(it.r)) t.s(R.string.n_setAside) else "" }
             out += Note("month-$ym-${s.recTotal}", "info", t.s(R.string.n_monthT, "x" to rp(s.recTotal), "m" to t.month(ym)), t.s(R.string.n_monthB, "list" to parts))
         }
         for (r in state.recurring) {
-            if (!r.active || r.every == 1) continue
+            if (waiting || !r.active || r.every == 1) continue
             if (dueIn(r, ym)) out += Note(
                 "due-${r.id}-$ym", "info", t.s(R.string.n_dueT, "x" to r.name),
                 if (isSpread(r)) t.s(R.string.n_dueSpread, "a" to rp(r.amount), "billed" to if (r.day > 1) t.s(R.string.n_billedOn, "d" to t.ord(r.day)) else "", "p" to rp(perMonth(r)))
@@ -279,23 +282,24 @@ class AppVM(app: Application) : AndroidViewModel(app) {
         val cfg = settingsFor(state, ym)
         val again = state.setupDone
         ob = Ob(
-            i = if (again) 2 else 0,
+            i = if (again) obSteps().indexOf("budget") else 0,
             amount = if (again) (cfg.amount ?: monthlyOf(cfg)) else null,
             every = cfg.every,
-            mode = if (day > 1 && (!again || state.startLeft != null)) "today" else "first",
+            mode = if (again && state.start.take(7) > ym) "later" else if (day > 1 && (!again || state.startLeft != null)) "today" else "first",
             left = state.startLeft,
+            startYm = maxOf(state.start.take(7), nextYm(ym)),
         )
         panelOpen = false
     }
 
-    fun obFirstMonth() = !state.setupDone || state.start.take(7) == today.take(7)
-    fun obAskStart() = obFirstMonth() && dayOf(today) > 1
-    fun obMidd(o: Ob) = obAskStart() && o.mode == "today"
-    fun obSteps(): List<String> =
-        if (obAskStart()) listOf("welcome", "look", "budget", "recurring", "start", "daily") else listOf("welcome", "look", "budget", "recurring", "daily")
+    fun obFirstMonth() = !state.setupDone || state.start.take(7) >= today.take(7)
+    fun obMidd(o: Ob) = obFirstMonth() && dayOf(today) > 1 && o.mode == "today"
+    /** The month the new budget starts in: this one, or the later one picked. */
+    fun obYm(o: Ob): String = today.take(7).let { if (obFirstMonth() && o.mode == "later") maxOf(o.startYm, nextYm(it)) else it }
+    fun obSteps(): List<String> = listOfNotNull("lang", "welcome", "look", "budget", "recurring", "start".takeIf { obFirstMonth() }, "daily")
 
     fun obTemp(o: Ob): AppState {
-        val ym = today.take(7)
+        val ym = obYm(o)
         val midd = obMidd(o)
         return state.copy(
             start = if (midd) today else if (obFirstMonth()) "$ym-01" else state.start,
@@ -309,16 +313,16 @@ class AppVM(app: Application) : AndroidViewModel(app) {
         val steps = obSteps()
         when (steps[o.i]) {
             "budget" -> if ((o.amount.value ?: 0) <= 0) { o.amount.error = txt.s(R.string.ob_errAmt); return false }
-            "start" -> if (o.mode == "today" && o.left.value == null) { o.left.error = txt.s(R.string.ob_errLeft); return false }
+            "start" -> if (obMidd(o) && o.left.value == null) { o.left.error = txt.s(R.string.ob_errLeft); return false }
         }
         o.i = (o.i + 1).coerceAtMost(steps.size - 1); o.dir = 1
         if (steps[o.i] == "daily") {
             // Fill in what fits the budget, unless nothing changed since we last did.
-            val basis = listOf(o.amount.value, o.every, o.mode, o.left.value, state.recurring.hashCode()).joinToString("|")
+            val basis = listOf(o.amount.value, o.every, o.mode, obYm(o), o.left.value, state.recurring.hashCode()).joinToString("|")
             if (basis != o.recBasis || o.dailyNow.value == null) {
                 val tmp = obTemp(o)
-                o.dailyNow.value = summary(tmp, today.take(7), dayOf(today)).recommended
-                o.dailyNext.value = summary(tmp, nextYm(today.take(7)), 1).recommended
+                o.dailyNow.value = summary(tmp, obYm(o), dayOf(today)).recommended
+                o.dailyNext.value = summary(tmp, nextYm(obYm(o)), 1).recommended
                 o.recBasis = basis
             }
         }
@@ -329,7 +333,7 @@ class AppVM(app: Application) : AndroidViewModel(app) {
 
     fun obFinish() {
         val o = ob ?: return
-        val ym = today.take(7)
+        val ym = obYm(o)
         val next = nextYm(ym)
         val midd = obMidd(o)
         val first = obFirstMonth()
@@ -337,7 +341,7 @@ class AppVM(app: Application) : AndroidViewModel(app) {
         commit(if (again) txt.s(R.string.cp_again) else txt.s(R.string.cp_finished)) { s0 ->
             var s = s0
             if (first) s = s.copy(start = if (midd) today else "$ym-01", startLeft = if (midd) (o.left.value ?: 0) else null)
-            val months = s.months.filterKeys { it < ym }.toMutableMap()
+            val months = s.months.filterKeys { it < today.take(7) }.toMutableMap()
             months[ym] = MonthCfg(o.amount.value ?: 0, o.every, o.dailyNow.value ?: 0)
             if (midd) months[next] = MonthCfg(o.amount.value ?: 0, o.every, o.dailyNext.value ?: 0)
             s = setDailyFrom(s.copy(months = months), if (first) s.start else today, o.dailyNow.value ?: 0)

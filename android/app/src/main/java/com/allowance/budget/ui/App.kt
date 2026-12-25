@@ -116,7 +116,7 @@ fun AllowanceApp(vm: AppVM) {
     val config = LocalConfiguration.current
     val txt = remember(config) { Txt(ctx) }
     vm.txt = txt
-    AllowanceTheme(vm.colors) {
+    AllowanceTheme(vm.colors, vm.theme) {
         val glass = vm.style == "glass"
         val nav = rememberBackdrop()
         val sheet = rememberBackdrop()
@@ -166,23 +166,24 @@ private fun Root(vm: AppVM, L: Layers) {
     BackHandler(enabled = vm.langPicker) { vm.langPicker = false }
 }
 
-/** Plain surface in Material; a soft field of colour for the glass to bend in Liquid Glass. */
+/** Plain surface in Material and in the full black theme; a soft field of colour for the glass to bend in Liquid Glass. */
 @Composable
 private fun Background(modifier: Modifier) {
     val cs = MaterialTheme.colorScheme
     val st = LocalStateColors.current
     val glass = LocalGlass.current
     val dark = LocalDark.current
+    val black = LocalBlack.current
     Box(
         modifier.background(cs.surface).then(
-            if (!glass) Modifier else Modifier.drawBehind {
+            if (!glass || black) Modifier else Modifier.drawBehind {
                 val w = size.width
                 val h = size.height
                 fun blob(c: Color, x: Float, y: Float, r: Float) {
                     val center = Offset(x * w, y * h)
                     drawCircle(Brush.radialGradient(listOf(c, c.copy(alpha = 0f)), center, r * w), r * w, center)
                 }
-                val a = if (dark) 0.75f else 1f
+                val a = if (dark) 0.45f else 0.8f // faint enough that cards and controls stand out from it
                 blob(cs.primary.copy(alpha = 0.55f * a), 0.1f, 0.08f, 0.8f)
                 blob(st.safe.fill.copy(alpha = 0.5f * a), 0.98f, 0.3f, 0.75f)
                 blob(st.danger.fill.copy(alpha = 0.4f * a), 0.12f, 0.64f, 0.85f)
@@ -257,7 +258,7 @@ private fun Bell(vm: AppVM) {
     }
     Box {
         GlassBox(
-            LocalCardBackdrop.current, 14.dp, cs.surfaceContainerLow.copy(alpha = 0.5f), solid = cs.surfaceContainerLow,
+            LocalCardBackdrop.current, 14.dp, cardTint(), solid = cs.surfaceContainerHigh,
             modifier = Modifier.size(44.dp).clickable { if (vm.panelOpen) vm.panelOpen = false else vm.openPanel() },
         ) {
             Icon(AppIcons.Bell, LocalTxt.current.s(R.string.bell), Modifier.align(Alignment.Center).size(21.dp).graphicsLayer { rotationZ = swing.value }, tint = cs.onSurface)
@@ -377,7 +378,7 @@ private fun NavBar(vm: AppVM, backdrop: Backdrop?, modifier: Modifier) {
                 }
                 val up = ((lift.value - 1f) / 0.18f).coerceIn(0f, 1f) // 0 resting, 1 held
                 GlassBox(
-                    backdrop, 34.dp, cs.surfaceContainerLow.copy(alpha = 0.42f), modifier = Modifier.fillMaxSize().backdropSource(bar),
+                    backdrop, 34.dp, cs.surfaceContainerHigh.copy(alpha = 0.6f), modifier = Modifier.fillMaxSize().backdropSource(bar),
                     blur = 4.dp, refraction = 20.dp,
                 ) {
                 Box(Modifier.fillMaxSize().padding(6.dp).then(drag)) {
@@ -414,7 +415,7 @@ private fun NavBar(vm: AppVM, backdrop: Backdrop?, modifier: Modifier) {
                                     Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(26.dp)).clickable { pick(k) },
                                     horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
                                 ) {
-                                    TabIcon(k, plays[k] ?: 0, if (on) cs.primary else cs.onSurfaceVariant)
+                                    TabIcon(k, plays[k] ?: 0, if (on) LocalAccentInk.current else cs.onSurfaceVariant)
                                     Text(t.s(label[k]!!), fontSize = 11.5.sp, fontWeight = if (on) FontWeight.Bold else FontWeight.SemiBold, color = if (on) cs.onSurface else cs.onSurfaceVariant, maxLines = 1)
                                 }
                             }
@@ -469,7 +470,7 @@ private fun SheetHost(vm: AppVM, backdrop: Backdrop?) {
             exit = slideOutVertically(tween(220)) { it / 4 } + fadeOut(tween(200)),
         ) {
             GlassBox(
-                backdrop, 28.dp, cs.surfaceContainerLow.copy(alpha = 0.74f), solid = cs.surfaceContainerLow,
+                backdrop, 28.dp, cs.surfaceContainerLow.copy(alpha = 0.86f), solid = cs.surfaceContainerLow,
                 modifier = Modifier.fillMaxWidth().heightIn(max = maxH).clickable(noRipple, null) {}, blur = 22.dp, refraction = 14.dp,
             ) {
                 Column(
@@ -477,7 +478,7 @@ private fun SheetHost(vm: AppVM, backdrop: Backdrop?) {
                         .padding(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 18.dp),
                     verticalArrangement = Arrangement.spacedBy(14.dp),
                 ) {
-                    Box(Modifier.align(Alignment.CenterHorizontally).size(40.dp, 4.dp).clip(CircleShape).background(cs.outlineVariant))
+                    Box(Modifier.align(Alignment.CenterHorizontally).size(40.dp, 4.dp).clip(CircleShape).background(controlLine()))
                     last?.let { SheetContent(vm, it) }
                 }
             }
@@ -512,7 +513,7 @@ private fun ToastHost(vm: AppVM, backdrop: Backdrop?, modifier: Modifier) {
                 Text(m.text, color = if (glass) cs.onSurface else cs.inverseOnSurface, fontSize = 14.sp, modifier = Modifier.weight(1f, fill = false).padding(vertical = 8.dp))
                 if (m.action != null && m.actionLabel != null) {
                     TextButton(onClick = { m.action.invoke(); vm.toast = null }) {
-                        Text(m.actionLabel, fontWeight = FontWeight.Bold, color = if (glass) cs.primary else cs.inversePrimary)
+                        Text(m.actionLabel, fontWeight = FontWeight.Bold, color = if (glass) LocalAccentInk.current else cs.inversePrimary)
                     }
                 } else Spacer(Modifier.width(10.dp))
             }
@@ -535,7 +536,7 @@ private fun NotePanel(vm: AppVM, backdrop: Backdrop?) {
         ) {
             val notes = remember(vm.state, vm.today) { vm.notes() }
             GlassBox(
-                backdrop, 20.dp, cs.surfaceContainerLow.copy(alpha = 0.76f), solid = cs.surfaceContainerHigh,
+                backdrop, 20.dp, cs.surfaceContainerLow.copy(alpha = 0.88f), solid = cs.surfaceContainerHigh,
                 modifier = Modifier.widthIn(max = 360.dp).heightIn(max = 520.dp).clickable(noRipple, null) {}, blur = 20.dp,
             ) {
                 Column(Modifier.verticalScroll(rememberScrollState()).padding(6.dp)) {
@@ -585,21 +586,20 @@ private fun LangDialog(vm: AppVM, backdrop: Backdrop?) {
             vm.langPicker, modifier = Modifier.align(Alignment.Center).padding(24.dp),
             enter = fadeIn(tween(160)) + scaleIn(spring(dampingRatio = 0.7f), initialScale = 0.9f), exit = fadeOut(tween(140)) + scaleOut(targetScale = 0.95f),
         ) {
-            val current = AppCompatDelegate.getApplicationLocales().toLanguageTags().split(",").firstOrNull()?.takeIf { it.isNotBlank() }
-            val options = listOf<String?>(null) + BuildConfig.LOCALES.toList()
+            val current = currentLang()
             GlassBox(
-                backdrop, 30.dp, cs.surfaceContainerHigh.copy(alpha = 0.78f), solid = cs.surfaceContainerHigh,
+                backdrop, 30.dp, cs.surfaceContainerHigh.copy(alpha = 0.88f), solid = cs.surfaceContainerHigh,
                 modifier = Modifier.widthIn(max = 420.dp).fillMaxWidth().clickable(noRipple, null) {}, blur = 22.dp,
             ) {
                 Column(Modifier.padding(start = 18.dp, end = 18.dp, top = 24.dp, bottom = 18.dp)) {
                     Text(t.s(R.string.ap_lang), fontSize = 20.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
                     Gap(12.dp)
-                    options.forEach { tag ->
+                    LANG_OPTIONS.forEach { tag ->
                         val on = sameLang(tag, current)
                         Row(
                             Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).clickable {
                                 vm.langPicker = false
-                                AppCompatDelegate.setApplicationLocales(if (tag == null) LocaleListCompat.getEmptyLocaleList() else LocaleListCompat.forLanguageTags(tag))
+                                changeLang(tag)
                             }.padding(horizontal = 8.dp, vertical = 15.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
@@ -608,13 +608,13 @@ private fun LangDialog(vm: AppVM, backdrop: Backdrop?) {
                             }
                             Column {
                                 Text(if (tag == null) t.s(R.string.ap_system) else langName(tag), fontSize = 16.5.sp)
-                                if (tag == null) Muted(langName(Locale.getDefault().toLanguageTag()))
+                                if (tag == null) Muted(langName(phoneLang()))
                             }
                         }
                     }
                     Gap(14.dp)
                     Box(
-                        Modifier.fillMaxWidth().clip(RoundedCornerShape(99.dp)).background(cs.surface.copy(alpha = if (LocalGlass.current) 0.5f else 1f))
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(99.dp)).background(controlFill()).border(1.dp, controlLine(), RoundedCornerShape(99.dp))
                             .clickable { vm.langPicker = false }.padding(15.dp),
                         contentAlignment = Alignment.Center,
                     ) { Text(t.s(R.string.cancel), fontWeight = FontWeight.SemiBold, fontSize = 16.sp) }
@@ -624,8 +624,16 @@ private fun LangDialog(vm: AppVM, backdrop: Backdrop?) {
     }
 }
 
+/** The languages to choose from; null follows the phone. */
+val LANG_OPTIONS = listOf<String?>(null) + BuildConfig.LOCALES.toList()
+/** The phone's own language, whatever the app is set to. */
+fun phoneLang(): String = android.content.res.Resources.getSystem().configuration.locales[0].toLanguageTag()
+fun currentLang(): String? = AppCompatDelegate.getApplicationLocales().toLanguageTags().split(",").firstOrNull()?.takeIf { it.isNotBlank() }
+fun changeLang(tag: String?) =
+    AppCompatDelegate.setApplicationLocales(if (tag == null) LocaleListCompat.getEmptyLocaleList() else LocaleListCompat.forLanguageTags(tag))
+
 private fun normLang(tag: String) = Locale.forLanguageTag(tag).language.let { if (it == "in") "id" else it }
-private fun sameLang(a: String?, b: String?) = if (a == null || b == null) a == b else normLang(a) == normLang(b)
+fun sameLang(a: String?, b: String?) = if (a == null || b == null) a == b else normLang(a) == normLang(b)
 
 fun langName(tag: String): String {
     val l = Locale.forLanguageTag(if (tag == "in") "id" else tag)
@@ -633,4 +641,4 @@ fun langName(tag: String): String {
 }
 
 @Composable
-fun SectionDivider() = HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
+fun SectionDivider() = HorizontalDivider(color = dividerLine())

@@ -1,9 +1,9 @@
 package com.allowance.budget.ui
 
 import android.os.Build
-import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
@@ -48,6 +49,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -70,7 +72,6 @@ import com.allowance.budget.settingsFor
 import com.allowance.budget.summary
 import java.time.LocalDate
 import java.time.ZoneOffset
-import java.util.Locale
 
 val EVERY_PRESETS = listOf(1, 3, 6, 12)
 
@@ -78,17 +79,17 @@ val EVERY_PRESETS = listOf(1, 3, 6, 12)
 fun SetupScreen(vm: AppVM) {
     val t = LocalTxt.current
     val td = vm.today
-    val ym = td.take(7)
+    val ym = maxOf(td.take(7), vm.state.start.take(7)) // the first month, when that's still ahead
     val next = nextYm(ym)
     val s = summary(vm.state, ym, 1)
     val cfg = settingsFor(vm.state, ym)
-    val firstMonthNow = vm.state.start.take(7) == ym
+    val firstMonthNow = vm.state.start.take(7) >= td.take(7)
     // Form state, reset whenever the saved data changes.
     val key = vm.state
     val amt = remember(key) { MoneyInput(cfg.amount ?: monthlyOf(cfg)) }
     var every by remember(key) { mutableIntStateOf(cfg.every) }
     var everyText by remember(key) { mutableStateOf(cfg.every.toString()) }
-    val daily = remember(key) { MoneyInput(dailyAt(vm.state, td)) }
+    val daily = remember(key) { MoneyInput(dailyAt(vm.state, maxOf(td, vm.state.start))) }
     val dailyNext = remember(key) { MoneyInput(dailyAt(vm.state, "$next-01")) }
     var start by remember(key) { mutableStateOf(vm.state.start) }
     val left = remember(key) { MoneyInput(vm.state.startLeft) }
@@ -108,7 +109,7 @@ fun SetupScreen(vm: AppVM) {
             Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 MoneyField(t.s(R.string.set_howMuch), amt)
                 EveryPicker(t, every, everyText, { every = it; everyText = it.toString() }) { txt -> everyText = txt; txt.toIntOrNull()?.let { every = it.coerceIn(1, 60) } }
-                if ((amt.value ?: 0) > 0) Text(t.perMonthText(amt.value ?: 0, every), color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                if ((amt.value ?: 0) > 0) Text(t.perMonthText(amt.value ?: 0, every), color = LocalAccentInk.current, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
                 if (s.midStart) {
                     MoneyField(t.s(R.string.set_dailyRest, "m" to t.month(ym)), daily, t.s(R.string.set_recHintMid, "rec" to rp(s.recommended), "left" to rp(s.baseFinal), "n" to s.trackDays))
                     MoneyField(t.s(R.string.set_dailyFrom, "date" to t.firstOf(next)), dailyNext)
@@ -158,9 +159,9 @@ fun EveryPicker(t: com.allowance.budget.Txt, every: Int, text: String, onPreset:
     }
 }
 
-/** App style, colours and language. Used in Setup and in the first-time setup. */
+/** App style, colours and language. Used in Setup and in the first-time setup, which asks for the [language] earlier. */
 @Composable
-fun Appearance(vm: AppVM) {
+fun Appearance(vm: AppVM, language: Boolean = true) {
     val t = LocalTxt.current
     val cs = MaterialTheme.colorScheme
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -174,12 +175,13 @@ fun Appearance(vm: AppVM) {
         }
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Label(t.s(R.string.ap_theme))
-            val themes = listOf("system", "light", "dark")
+            val themes = listOf("system", "light", "dark", "black")
             OptionList(
                 listOf(
                     Triple(t.s(R.string.ap_auto), null, t.s(R.string.ap_autoS)),
                     Triple(t.s(R.string.ap_light), null, null),
                     Triple(t.s(R.string.ap_dark), null, null),
+                    Triple(t.s(R.string.ap_black), null, t.s(R.string.ap_blackS)),
                 ),
                 themes.indexOf(vm.theme).coerceAtLeast(0),
             ) { vm.changeTheme(themes[it]) }
@@ -188,16 +190,16 @@ fun Appearance(vm: AppVM) {
             Label(t.s(R.string.ap_colors))
             ColorPicker(vm)
         }
-        val tag = AppCompatDelegate.getApplicationLocales().toLanguageTags().split(",").firstOrNull()?.takeIf { it.isNotBlank() }
-        Row(
+        val tag = currentLang()
+        if (language) Row(
             Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp))
-                .background(if (LocalGlass.current) cs.surface.copy(alpha = 0.35f) else cs.surfaceContainerHigh)
+                .background(controlFill()).border(1.dp, controlLine(), RoundedCornerShape(20.dp))
                 .clickable { vm.langPicker = true }.padding(horizontal = 18.dp, vertical = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(Modifier.weight(1f)) {
                 Text(t.s(R.string.ap_lang), fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
-                Muted(if (tag == null) t.s(R.string.ap_system) + " · " + langName(Locale.getDefault().toLanguageTag()) else langName(tag))
+                Muted(if (tag == null) t.s(R.string.ap_system) + " · " + langName(phoneLang()) else langName(tag))
             }
             Icon(AppIcons.Right, null, Modifier.size(20.dp), tint = cs.onSurfaceVariant)
         }
@@ -207,9 +209,11 @@ fun Appearance(vm: AppVM) {
 private val COLOR_NAMES = mapOf(
     "latte" to R.string.col_latte, "sage" to R.string.col_sage, "ocean" to R.string.col_ocean,
     "lavender" to R.string.col_lavender, "rose" to R.string.col_rose, "matcha" to R.string.col_matcha,
+    "red" to R.string.col_red, "orange" to R.string.col_orange, "yellow" to R.string.col_yellow, "lime" to R.string.col_lime,
+    "cyan" to R.string.col_cyan, "blue" to R.string.col_blue, "violet" to R.string.col_violet, "pink" to R.string.col_pink,
 )
 
-/** Wallpaper colours (Android 12+), the six colour themes, and a custom colour picked on a hue bar. */
+/** Wallpaper colours (Android 12+), the soft and the bright colour themes, and a custom colour. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ColorPicker(vm: AppVM) {
@@ -219,8 +223,9 @@ private fun ColorPicker(vm: AppVM) {
     val dynamicOk = Build.VERSION.SDK_INT >= 31
     // "dynamic" on a phone without wallpaper colours shows as Latte, which is what it gets.
     val current = if (vm.colors == "dynamic" && !dynamicOk) "latte" else vm.colors
-    val custom = current.startsWith("h:")
-    val hue = colorHue(current) ?: 200f
+    // "h:<hue>" is a custom colour from an older version, which only had soft ones.
+    val custom = current.startsWith("h:") || current.startsWith("hsv:")
+    val pick = parseHsv(current) ?: toHsv(Color.hsl(colorHue(current) ?: 210f, 0.31f, 0.55f))
     FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         if (dynamicOk) {
             val wall = if (dark) dynamicDarkColorScheme(ctx) else dynamicLightColorScheme(ctx)
@@ -231,10 +236,11 @@ private fun ColorPicker(vm: AppVM) {
             val c = if (k == "latte") Color(0xFFB08968) else Color.hsl(h, 0.31f, 0.55f)
             Swatch(SolidColor(c), current == k, t.s(COLOR_NAMES[k]!!)) { vm.changeColors(k) }
         }
+        VIVID_PRESETS.forEach { (k, c) -> Swatch(SolidColor(c), current == k, t.s(COLOR_NAMES[k]!!), markColor = textOn(c)) { vm.changeColors(k) } }
         Swatch(
-            if (custom) SolidColor(Color.hsl(hue, 0.31f, 0.55f)) else Brush.sweepGradient((0..6).map { Color.hsl((it * 60f) % 360f, 0.6f, 0.65f) }),
-            custom, t.s(R.string.ap_custom),
-        ) { if (!custom) vm.changeColors("h:200") }
+            if (custom) SolidColor(pick.color()) else Brush.sweepGradient(RAINBOW),
+            custom, t.s(R.string.ap_custom), markColor = textOn(pick.color()),
+        ) { if (!custom) vm.changeColors((seedColor(current)?.let { toHsv(it) } ?: Hsv(210f, 0.9f, 1f)).key()) }
     }
     Muted(
         when {
@@ -244,7 +250,10 @@ private fun ColorPicker(vm: AppVM) {
             else -> COLOR_NAMES[current]?.let { t.s(it) } ?: ""
         },
     )
-    if (custom) HueBar(hue) { vm.changeColors("h:" + it.roundToInt()) }
+    if (custom) {
+        HueBar(pick.h, t.s(R.string.ap_hue)) { vm.changeColors(pick.copy(h = it).key()) }
+        ShadeBox(pick, t.s(R.string.ap_shade)) { s, v -> vm.changeColors(pick.copy(s = s, v = v).key()) }
+    }
 }
 
 @Composable
@@ -259,20 +268,54 @@ private fun Swatch(fill: Brush, selected: Boolean, desc: String, mark: String? =
     ) {
         Box(Modifier.fillMaxSize().clip(CircleShape).background(fill), contentAlignment = Alignment.Center) {
             if (mark != null) Text(mark, color = markColor, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold)
-            else if (selected) Icon(AppIcons.Check, null, Modifier.size(16.dp), tint = Color.White)
+            else if (selected) Icon(AppIcons.Check, null, Modifier.size(16.dp), tint = markColor)
         }
+    }
+}
+
+private val RAINBOW = (0..6).map { Color.hsv((it * 60f) % 360f, 1f, 1f) }
+
+/** How strong (left to right) and how bright (bottom to top) the custom colour is. The top right corner is the brightest. */
+@Composable
+private fun ShadeBox(hsv: Hsv, desc: String, onChange: (Float, Float) -> Unit) {
+    val change by rememberUpdatedState(onChange)
+    val shape = RoundedCornerShape(16.dp)
+    BoxWithConstraints(Modifier.fillMaxWidth().height(160.dp).semantics { contentDescription = desc }) {
+        val w = constraints.maxWidth.toFloat()
+        val h = constraints.maxHeight.toFloat()
+        fun set(p: Offset) = change((p.x / w).coerceIn(0f, 1f), 1f - (p.y / h).coerceIn(0f, 1f))
+        Box(
+            Modifier.fillMaxSize().clip(shape)
+                .background(Brush.horizontalGradient(listOf(Color.White, Color.hsv(hsv.h, 1f, 1f))))
+                .background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0f), Color.Black)))
+                .border(1.dp, controlLine(), shape)
+                .pointerInput(w, h) { detectTapGestures { set(it) } }
+                .pointerInput(w, h) { detectDragGestures { c, _ -> c.consume(); set(c.position) } },
+        )
+        val thumb = 28.dp
+        Box(
+            Modifier
+                .offset {
+                    val t = thumb.roundToPx()
+                    IntOffset(
+                        (hsv.s * w - t / 2f).roundToInt().coerceIn(0, (w - t).roundToInt().coerceAtLeast(0)),
+                        ((1f - hsv.v) * h - t / 2f).roundToInt().coerceIn(0, (h - t).roundToInt().coerceAtLeast(0)),
+                    )
+                }
+                .size(thumb).clip(CircleShape).background(hsv.color()).border(3.dp, Color.White, CircleShape),
+        )
     }
 }
 
 /** A rainbow bar: tap or slide along it to pick the hue of a custom colour. */
 @Composable
-private fun HueBar(hue: Float, onChange: (Float) -> Unit) {
-    val rainbow = (0..6).map { Color.hsl((it * 60f) % 360f, 0.6f, 0.62f) }
-    BoxWithConstraints(Modifier.fillMaxWidth().height(32.dp)) {
+private fun HueBar(hue: Float, desc: String, onChange: (Float) -> Unit) {
+    val change by rememberUpdatedState(onChange)
+    BoxWithConstraints(Modifier.fillMaxWidth().height(32.dp).semantics { contentDescription = desc }) {
         val w = constraints.maxWidth.toFloat()
-        fun set(x: Float) = onChange((x / w).coerceIn(0f, 1f) * 359f)
+        fun set(x: Float) = change((x / w).coerceIn(0f, 1f) * 359f)
         Box(
-            Modifier.fillMaxSize().clip(RoundedCornerShape(99.dp)).background(Brush.horizontalGradient(rainbow))
+            Modifier.fillMaxSize().clip(RoundedCornerShape(99.dp)).background(Brush.horizontalGradient(RAINBOW))
                 .pointerInput(w) { detectTapGestures { set(it.x) } }
                 .pointerInput(w) { detectHorizontalDragGestures { change, _ -> change.consume(); set(change.position.x) } },
         )
@@ -283,7 +326,7 @@ private fun HueBar(hue: Float, onChange: (Float) -> Unit) {
                     val t = thumb.roundToPx()
                     IntOffset((hue / 359f * w - t / 2f).roundToInt().coerceIn(0, (w - t).roundToInt().coerceAtLeast(0)), 2.dp.roundToPx())
                 }
-                .size(thumb).clip(CircleShape).background(Color.hsl(hue, 0.6f, 0.62f)).border(3.dp, Color.White, CircleShape),
+                .size(thumb).clip(CircleShape).background(Color.hsv(hue, 1f, 1f)).border(3.dp, Color.White, CircleShape),
         )
     }
 }
@@ -318,7 +361,7 @@ private fun RecentChanges(vm: AppVM) {
         Gap(4.dp)
         if (vm.history.isEmpty()) Muted(t.s(R.string.rc_empty), Modifier.padding(top = 6.dp), size = 14)
         vm.history.forEachIndexed { i, h ->
-            if (i > 0) HorizontalDivider(color = cs.outlineVariant.copy(alpha = 0.6f))
+            if (i > 0) HorizontalDivider(color = dividerLine())
             Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text(h.label, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
